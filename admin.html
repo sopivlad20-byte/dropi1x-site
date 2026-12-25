@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><title>DROPI1X · Адмінка</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="i/drp.webp">
+<style>
+:root{color-scheme:dark;--bg:#0f111a;--p1:#171a27;--p2:#1f2333;--ln:#2a2f44;--ink:#f7f7ff;--mut:#9aa1bf;--ac:#4f63f0;--gold:#f2c14e;--ok:#4fe08e;--bad:#ff8c9b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Onest,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}button{border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--p2);cursor:pointer;font-weight:600}button:hover{filter:brightness(1.15)}button.m{background:var(--ac)}button.r{background:#3a1c2c;color:#ffb3c0}button:disabled{opacity:.5}
+input,select{min-height:44px;border-radius:12px;border:1px solid var(--ln);background:#12141f;padding:0 14px;width:100%;min-width:0}:focus-visible{outline:2px solid #aab4ff;outline-offset:2px}
+main,header{max-width:980px;margin:auto;padding:0 16px}header{display:flex;align-items:center;gap:12px;padding-top:16px;padding-bottom:16px}header img{height:34px}header button{margin-left:auto}
+h1{font-size:20px;margin:0}h2{font-size:18px;margin:28px 0 12px}h3{font-size:15px;margin:22px 0 8px}p{margin:0}.mut{color:var(--mut)}.num{font-variant-numeric:tabular-nums}
+.st{display:flex;flex-wrap:wrap;gap:8px 28px;margin-bottom:18px}.st b{display:block;font-size:22px}.row{display:flex;gap:8px;align-items:center}.row>button,.row>select{flex:none;width:auto}.wrap{flex-wrap:wrap}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;width:100%;text-align:left;background:var(--p1);border:1px solid var(--ln);padding:11px 16px;margin-top:8px;font-weight:500}.pl b,.pl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl>:nth-child(2n){text-align:right}.pl small{color:var(--mut);font-size:14px}.on{color:var(--ok)!important}.w{color:var(--gold)!important}
+.card{background:var(--p1);border:1px solid var(--ln);border-radius:16px;padding:16px}.f{display:grid;gap:8px;grid-template-columns:1.4fr 1fr 1fr auto}.li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln)}.li>:last-child{margin-left:auto}
+dialog{border:1px solid var(--ln);border-radius:18px;background:var(--bg);color:inherit;padding:18px;width:min(560px,calc(100% - 20px));max-height:92dvh}dialog::backdrop{background:#05060cc9}
+.inv{display:flex;flex-wrap:wrap;gap:6px}.inv img{width:46px;height:46px;background:var(--p1);border-radius:10px}.big{font-size:30px;font-weight:700;color:var(--gold)}.log{font-size:14px;color:var(--mut)}
+#t{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:#2a3050;border-radius:12px;padding:12px 18px;transition:transform .25s;z-index:9;max-width:92vw}#t.s{transform:translate(-50%,0)}#login{max-width:360px;margin:16vh auto;padding:0 16px;display:grid;gap:12px}[hidden]{display:none!important}
+@media(max-width:560px){.f{grid-template-columns:1fr 1fr}.f>*:first-child,.f>button{grid-column:1/-1}}
+</style></head><body>
+<form id="login" hidden><img src="logo.png" alt="DROPI1X" style="height:44px;justify-self:start"><h1>Вхід в адмінку</h1><label for="pw" class="mut">Пароль</label><input id="pw" type="password" autocomplete="current-password" required><button class="m">Увійти</button></form>
+<div id="app" hidden><header><img src="logo.png" alt="DROPI1X"><h1>Адмінка</h1><button id="out">Вийти</button></header>
+<main><div class="st num" id="st"></div>
+<div class="row wrap"><input id="q" style="flex:1 1 260px;width:auto" type="search" placeholder="Імʼя, ID гравця або Telegram ID" aria-label="Пошук гравця"><select id="by" aria-label="Сортування"><option value="seen">Останні в грі</option><option value="bal">Найбільший баланс</option><option value="spent">Найбільший оборот</option><option value="new">Нові</option></select></div>
+<div id="list"></div>
+<h2>Подарувати всім гравцям</h2><form class="card row" id="all"><input id="alln" type="number" min="1" max="1000000000" placeholder="Скільки зірок" aria-label="Скільки зірок подарувати всім" required><button class="m">Нарахувати</button></form>
+<h2>Стартовий баланс нового гравця</h2><form class="card row" id="stf"><input id="stn" type="number" min="0" max="1000000000" aria-label="Стартовий баланс" required><button class="m">Зберегти</button></form>
+<h2>Промокоди</h2><div class="card"><form class="f" id="prf"><input id="pc" placeholder="Код" aria-label="Код" required><input id="ps" type="number" min="1" placeholder="Зірок" aria-label="Зірок" required><input id="pm" type="number" min="0" placeholder="Ліміт (0 = без)" aria-label="Ліміт використань"><button class="m">Додати</button></form><div id="prl" style="margin-top:10px"></div></div>
+<p class="mut" id="pay" style="margin:24px 0 40px"></p></main></div>
+<dialog id="d"></dialog><div id="t" role="status"></div>
+<script>
+const $=s=>document.querySelector(s),f=n=>Math.floor(n).toLocaleString('uk-UA'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
+let cat,tt,cur;const tE=$('#t'),toast=m=>{tE.textContent=m;($('#d').open?$('#d'):document.body).append(tE);tE.classList.add('s');clearTimeout(tt);tt=setTimeout(()=>tE.classList.remove('s'),2600)};
+const api=async(p,b)=>{const r=await fetch('/api/admin/'+p,{method:b?'POST':'GET',headers:b&&{'Content-Type':'application/json'},body:b&&JSON.stringify(b)}),j=await r.json().catch(()=>({error:'Немає відповіді сервера'}));if(r.status==401&&p!='login'){show(0);throw 0}if(!r.ok){toast(j.error);throw 0}return j};
+const show=a=>{$('#login').hidden=!!a;$('#app').hidden=!a;if(!a&&$('#d').open)$('#d').close()};
+const ago=t=>{const s=Date.now()/1000-t;return s<60?'у грі':s<3600?Math.floor(s/60)+' хв тому':s<86400?Math.floor(s/3600)+' год тому':new Date(t*1000).toLocaleDateString('uk-UA')};
+const nm=p=>p.name?esc(p.name):'Гравець';
+const list=async()=>{const a=await api(`players?by=${$('#by').value}&q=${encodeURIComponent($('#q').value)}`);$('#st').innerHTML=[['Гравців',a.total],['Зараз у грі',a.online],['За добу',a.day],['Зірок у гравців',a.stars]].map(([n,v])=>`<div><b>${f(v)}</b><span class="mut">${n}</span></div>`).join('');
+$('#list').innerHTML=a.players.map(p=>`<button class="pl num" data-id="${p.id}"><b>${nm(p)}</b><b>${f(p.bal)} ★</b><small>ID ${p.id}${p.tg?' · Telegram '+p.tg:''}</small><small class="${p.wait?'w':ago(p.seen)=='у грі'?'on':''}">${p.wait?'чекає входу гравця':ago(p.seen)}</small></button>`).join('')||`<p class="mut" style="margin-top:16px">${$('#q').value?'Нікого не знайдено':'Гравців ще немає. Відкрийте гру, і перший зʼявиться тут.'}</p>`};
+const sets=async()=>{const s=await api('settings');$('#stn').value=s.start;$('#prl').innerHTML=s.promos.map(p=>`<div class="li num"><span><b>${esc(p.code)}</b><br><span class="mut">${f(p.stars)} ★ · використано ${f(p.used)}${p.max?' з '+f(p.max):''}</span></span><button class="r" data-del="${esc(p.code)}">Видалити</button></div>`).join('')||'<p class="mut">Промокодів немає</p>';$('#pay').textContent=s.payments?'Оплата увімкнена: поповнення списує справжні Stars або GRAM.':'Оплата вимкнена: зірки віртуальні, гроші не списуються.'};
+const T={set:v=>'Баланс = '+f(v),add:v=>(v>0?'+':'')+f(v)+' ★',gift:v=>'Подарунок: '+(cat.items.find(i=>i.id==v)?.n||v),case:v=>'Безкоштовний кейс: '+(cat.cases.find(i=>i.id==v)?.n||v),vip:()=>'VIP-пас',reset:()=>'Скидання прогресу',friend:v=>'Прийшов друг: '+v};
+const open=async id=>{const p=await api('player?id='+id);cur=p;const d=$('#d'),y=d.scrollTop;d.innerHTML=`<div class="row"><div style="flex:1;min-width:0"><h1>${nm(p)}</h1><p class="mut num">ID ${p.id}${p.tg?' · Telegram '+p.tg:''} · ${ago(p.seen)}</p></div><button data-x aria-label="Закрити">✕</button></div>
+<p class="big num" style="margin-top:14px">${f(p.bal)} ★</p>${p.wait?'<p class="w" style="font-size:14px">Зміна застосується, щойно гравець відкриє гру</p>':''}<p class="mut num">Ігор ${f(p.games)} · оборот ${f(p.spent)} ★</p>
+<h3><label for="bs">Новий баланс</label></h3><form class="row" data-f="set"><input id="bs" type="number" min="0" max="1000000000000" value="${p.bal}" required><button class="m">Встановити</button></form>
+<h3><label for="ba">Додати або забрати (з мінусом)</label></h3><form class="row" data-f="add"><input id="ba" type="number" placeholder="напр. 500 або -500" required><button class="m">Змінити</button></form><div class="row wrap" style="margin-top:8px">${[100,1000,10000].map(n=>`<button data-o="add" data-v="${n}">+${f(n)}</button>`).join('')}</div>
+<h3><label for="gi">Подарунок</label></h3><form class="row" data-f="gift"><select id="gi" style="flex:1;width:100%">${[...cat.items].sort((a,b)=>b.p-a.p).map(i=>`<option value="${i.id}">${esc(i.n)} · ${f(i.p)} ★</option>`).join('')}</select><button class="m">Дати</button></form>
+<h3><label for="ci">Безкоштовний кейс</label></h3><form class="row" data-f="case"><select id="ci" style="flex:1;width:100%">${cat.cases.map(i=>`<option value="${i.id}">${esc(i.n)}</option>`).join('')}</select><button class="m">Дати</button></form>
+<h3>Інвентар: ${p.inv.length}</h3><div class="inv">${p.inv.slice(-60).reverse().map(i=>`<img src="i/${i}.webp" alt="" title="${esc(cat.items.find(x=>x.id==i)?.n)}">`).join('')||'<span class="mut">Порожньо</span>'}</div>
+<h3>Історія змін</h3><div class="log num">${p.log.map(l=>`<div>${new Date(l.at*1000).toLocaleString('uk-UA')} · ${esc(T[l.t]?.(l.v)??l.t)}${l.done?'':' · очікує'}</div>`).join('')||'Змін ще не було'}</div>
+<div class="row wrap" style="margin-top:22px"><button data-o="vip">Дати VIP-пас</button><button class="r" data-rst>Скинути прогрес</button></div>`;if(!d.open)d.showModal();d.scrollTop=y};
+const act=async(t,v)=>{await api('op',{id:cur.id,t,v});await open(cur.id);toast('Готово: '+T[t](v));list()};
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset;if(k.id)open(k.id);if('x' in k)$('#d').close();if(k.o)act(k.o,k.v);
+if('rst' in k){if(b.dataset.sure)act('reset');else{b.dataset.sure=1;b.textContent='Точно скинути? Натисніть ще раз'}}
+if(k.del!=null){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно?';return}await api('promodel',{code:k.del});sets()}});
+document.addEventListener('submit',async e=>{e.preventDefault();const F=e.target;try{if(F.dataset.f)return await act(F.dataset.f,F.querySelector('input,select').value);
+if(F.id=='login'){await api('login',{password:$('#pw').value});$('#pw').value='';boot()}
+if(F.id=='all'){const n=+$('#alln').value,b=F.querySelector('button');if(b.dataset.n!=n){b.dataset.n=n;b.textContent=`Всім по ${f(n)} ★?`;return}const r=await api('op',{id:'all',t:'add',v:n});b.dataset.n='';b.textContent='Нарахувати';F.reset();toast('Нараховано гравцям: '+r.n);list()}
+if(F.id=='stf'){await api('start',{v:$('#stn').value});toast('Збережено')}
+if(F.id=='prf'){await api('promo',{code:$('#pc').value,stars:$('#ps').value,max:$('#pm').value||0});F.reset();toast('Промокод додано');sets()}}catch(x){if(x)console.error(x)}});
+let qt;$('#q').oninput=()=>{clearTimeout(qt);qt=setTimeout(list,250)};$('#by').onchange=list;$('#out').onclick=async()=>{await api('logout',{});show(0)};
+const boot=async()=>{try{cat??=await(await fetch('items.json')).json();await list();show(1);await sets()}catch(e){if(e)console.error(e)}};
+boot();setInterval(()=>{if(!$('#app').hidden&&!document.hidden&&!$('#d').open)list().catch(()=>{})},10000);
+</script></body></html>

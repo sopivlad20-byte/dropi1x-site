@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>DROPI1X</title>
+<meta name="description" content="DROPI1X: гра з кейсами та колекцією подарунків.">
+<meta name="theme-color" content="#0f111a">
+<link rel="icon" href="i/drp.webp">
+<meta property="og:title" content="DROPI1X">
+<meta property="og:image" content="logo.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1a1d2e;--p1:#232741;--p2:#2a304d;--ln:#363c5e;--ink:#f7f7ff;--mut:#a3a9cb;--g1:#5b74ff;--g2:#7d59ee;--gold:#ffd04a;--ok:#4fe08e;--bad:#ff7285;--h:Unbounded,"Arial Black",sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Onest,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer}button:disabled{cursor:default;opacity:.5}
+:focus-visible{outline:2px solid #aab4ff;outline-offset:2px}img{display:block;max-width:100%}
+h1,h2,h3,p{margin:0}h2{font:700 20px/1.2 var(--h);margin:26px 0 14px}h3{font:700 16px/1.25 var(--h)}
+.app{max-width:480px;margin:auto;padding:0 14px 118px;position:relative}
+.btn{min-height:46px;padding:0 20px;border-radius:99px;font-weight:700;background:linear-gradient(100deg,var(--g1),var(--g2));box-shadow:inset 0 1.5px 0 #ffffff55,0 8px 22px #5b5cff40;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn:active{transform:scale(.98)}.btn.w{width:100%}.btn.big{min-height:58px;font-size:17px}.btn.alt{background:var(--p2);box-shadow:inset 0 0 0 1px var(--ln)}.btn.red{background:linear-gradient(100deg,#432f92,#892b66);box-shadow:none}
+.card{background:var(--p1);border:1px solid var(--ln);border-radius:24px;padding:16px}.row{display:flex;align-items:center;gap:10px}.sp{justify-content:space-between}.mut{color:var(--mut)}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.st{width:1.05em;height:1.05em;flex:none;display:inline-block;vertical-align:-.16em}.num{font-variant-numeric:tabular-nums}
+.x{display:flex;overflow-x:auto;gap:8px;scrollbar-width:none}.x::-webkit-scrollbar{display:none}.x>*{flex:none}
+.chip{min-height:44px;padding:0 15px;border-radius:99px;background:var(--p2);border:1px solid var(--ln);font-weight:600;font-size:15px;color:#cdd2ee}.chip.on{background:linear-gradient(100deg,var(--g1),var(--g2));color:#fff;border-color:#9a97ff}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}.snow i{position:absolute;top:-8px;width:4px;height:4px;border-radius:9px;background:#fff;opacity:.4;animation:sn linear infinite}@keyframes sn{to{transform:translate(24px,105vh)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.snow{display:none}}
+</style></head><body>
+<div class="snow" id="snow"></div>
+<div class="app">
+<style>
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:12px 0 10px;background:linear-gradient(var(--bg) 82%,transparent)}
+header .lg{margin-right:auto;text-align:left}header .logo{width:88px}header .on span{flex:none}header .lg{flex:none}header .on{font-size:13px;font-weight:600;color:var(--mut);display:flex;align-items:center;gap:5px;margin-top:3px;white-space:nowrap}.dot{width:7px;height:7px;border-radius:9px;background:var(--ok);flex:none}
+header .bal{flex:none;height:44px;padding:0 9px;border-radius:99px;border:1px solid var(--ln);background:#1c2034;font-weight:700;display:flex;gap:5px;align-items:center;font-size:15px;white-space:nowrap}header .bal .st{width:21px;height:21px}.chv{width:7px;height:7px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}header .btn{min-height:44px;padding:0 13px;font-size:15px}
+header .av{width:44px;height:44px;position:relative;flex:none}header .av img{width:44px;height:44px;border-radius:99px;background:linear-gradient(#5a4aa8,#2a2f5c);border:2px solid #6870a0}header .av i{position:absolute;right:-3px;bottom:-2px;width:16px;height:16px;border-radius:9px;border:2px solid var(--bg);background:radial-gradient(circle at 35% 30%,#fff9,transparent 45%),var(--lc)}@media(max-width:379px){header{gap:6px!important}header .logo{width:72px}header .btn{padding:0 10px;font-size:14px}.chv{display:none}}
+</style>
+<header><button class="lg" data-a="go" data-v="games" aria-label="На головну"><img class="logo" src="logo.png" alt="DROPI1X"><span class="on"><i class="dot"></i><span id="on" class="num">1 204</span></span></button>
+<button class="bal num" data-a="top"><span id="bst"></span><span id="bal">0</span><i class="chv"></i></button><button class="btn" data-a="top">Поповнити</button><button class="av" data-a="go" data-v="me" aria-label="Профіль"><img id="av" alt=""><i id="lvb"></i></button></header>
+<style>
+.ban{height:218px;gap:10px;scroll-snap-type:x mandatory}.ban>button{background-size:cover;background-position:right center;width:100%;scroll-snap-align:center;border-radius:24px;position:relative;overflow:hidden;text-align:left;border:1px solid #5470c9;padding:20px;display:flex;flex-direction:column;align-items:flex-start;color:#fff}
+.ban b{font:800 27px/1.05 var(--h);position:relative;text-shadow:0 3px 0 #0b1a4a66}.ban b i{font-style:normal;color:var(--gold)}.dts{display:flex;gap:7px;position:absolute;right:28px;top:192px;pointer-events:none}.dts i{width:8px;height:8px;border-radius:9px;background:#fff9;transition:width .3s}.dts i.on{width:28px;background:#fff}.ban span{font-weight:600;margin-top:8px;position:relative;max-width:52%}.ban em{margin-top:auto;font-style:normal;font-weight:700;background:#fff;color:#20307d;border-radius:99px;padding:11px 20px;position:relative}.ban img{position:absolute}
+.live{margin-top:12px;height:58px}.live>div{height:58px;border-radius:18px;padding:0 12px 0 6px;display:flex;align-items:center;gap:8px;border:1px solid var(--c);border-bottom-width:4px;background:linear-gradient(#ffffff14,transparent),color-mix(in srgb,var(--c) 28%,#1f2338);font-size:14px}.live div>img{width:42px;height:42px}.live b{color:var(--ok);display:block}.live .t{width:28px;padding:0;justify-content:center;background:var(--p2);border:1px solid var(--ln);writing-mode:vertical-rl;transform:rotate(180deg);font-weight:700;font-size:13px}
+.game{aspect-ratio:4/5;border-radius:24px;position:relative;overflow:hidden;border:1px solid #ffffff24;text-align:left;display:block}.game img{width:100%;height:100%;object-fit:cover}.game .pvp{left:auto;right:12px;top:auto;bottom:14px;color:#cfc6ff}.game h3{position:absolute;left:15px;bottom:15px;z-index:2;font-size:19px;text-shadow:0 2px 6px #0008}.game small{position:absolute;top:10px;left:10px;z-index:2;background:#14162ac0;border-radius:99px;padding:5px 10px;font-weight:700;font-size:13px;display:flex;gap:6px;align-items:center}
+.case{border-radius:22px;overflow:hidden;background:var(--p1);border:1px solid var(--ln);text-align:left;display:flex;flex-direction:column}.pic{aspect-ratio:1;width:100%;object-fit:cover}.case>div:last-child{padding:11px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-weight:700;font-size:15px;flex:1}.price{background:linear-gradient(100deg,var(--g1),var(--g2));padding:7px 13px;border-radius:99px;font:700 14px var(--h);margin-left:auto}
+.it{border-radius:18px;padding:8px 9px 9px;text-align:left;border:1px solid color-mix(in srgb,var(--c) 75%,transparent);border-bottom:4px solid var(--c);background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--c) 62%,transparent),transparent 66%),color-mix(in srgb,var(--c) 24%,#1e2238);font-size:13px;font-weight:600;line-height:1.25;display:flex;flex-direction:column;position:relative}.it>img{width:76%;margin:0 auto 6px}.it b{font:700 14px var(--h);margin-top:auto;padding-top:4px}.it.sel{outline:3px solid #fff}.it.no>img{filter:brightness(0) opacity(.45)}.it.no{opacity:.7}.it>img{filter:drop-shadow(0 6px 6px #0006)}
+.reel{overflow:hidden;position:relative;margin:8px -16px;-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}.trk{display:flex;gap:8px;width:max-content;padding:11px 0}.trk>div{width:var(--w);height:var(--w);border-radius:18px;padding:9px;border:1px solid var(--c);background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--c) 62%,transparent),transparent 70%),color-mix(in srgb,var(--c) 24%,#1e2238);transition:transform .25s}.trk .win{transform:scale(1.17);z-index:2;box-shadow:0 0 22px color-mix(in srgb,var(--c) 60%,transparent)}
+.ptr{width:0;height:0;border:9px solid transparent;border-top:11px solid #fff;border-bottom:0;margin:auto;filter:drop-shadow(0 0 6px #aab4ff)}.ptr.up{transform:rotate(180deg)}
+.cnt{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}.cnt .chip{padding:0;font-size:14px}.cnt svg{width:20px;margin:auto;display:block}
+.seg{display:flex;background:#1d2136;border:1px solid var(--ln);border-radius:20px;padding:4px;gap:4px}.seg button{flex:1;min-height:46px;border-radius:16px;font-weight:600;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px}.seg .on{background:linear-gradient(100deg,var(--g1),var(--g2));color:#fff}
+.pick{display:flex;align-items:center;gap:10px;text-align:left;min-height:78px;padding:8px 10px;border-radius:20px;font-size:14px}.pick img,.pick i{width:52px;height:52px;flex:none}.pick i{border-radius:99px;border:1px solid var(--ln);background:var(--p2);display:grid;place-items:center;font:400 26px Onest}
+.sky{height:380px;margin:0 -14px;position:relative;overflow:hidden;background:radial-gradient(circle at 20% 10%,#2b2358,transparent 50%),linear-gradient(#0e1122,#141930 70%,#2a3154)}.sky::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff 1px,transparent 1.6px) 0 0/83px 91px,radial-gradient(circle,#9fa8e0 1px,transparent 1.5px) 31px 47px/127px 73px}.sky .cl{position:absolute;bottom:-64px;left:-10%;width:120%;height:120px;background:radial-gradient(circle at 50% 100%,#3a4470 70%,transparent 71%) 0 0/110px 110px}
+.sky canvas{position:absolute;inset:0;width:100%;height:100%}.sky.bm{animation:shk .45s}@keyframes shk{20%{transform:translate(-9px,5px)}40%{transform:translate(8px,-6px)}60%{transform:translate(-5px,3px)}80%{transform:translate(4px,-2px)}}#shp{filter:drop-shadow(0 0 16px #b98aff88)}.mult{text-shadow:0 0 26px currentColor;z-index:2;position:absolute;top:58px;width:100%;text-align:center;font:800 58px/1 var(--h)}#shp{position:absolute;width:170px;left:8%;bottom:26px}
+input[type=text],input[type=number]{width:100%;height:58px;background:#1c2034;border:1px solid var(--ln);border-radius:18px;padding:0 16px;font:700 20px var(--h);appearance:textfield}input::-webkit-inner-spin-button{display:none}
+.pl{display:flex;align-items:center;gap:11px;background:var(--p1);border:1px solid #2f3452;border-radius:18px;padding:9px 13px;margin-top:7px;font-size:15px}.pl i{width:38px;height:38px;border-radius:99px;display:grid;place-items:center;font-style:normal;font-weight:700;flex:none}.pl b:last-child{margin-left:auto}
+.road{height:360px;margin:0 -14px;position:relative;overflow:hidden;background:#7587ab}.road #lanes{position:absolute;inset:0;display:flex;transition:transform .35s}.lane{width:96px;flex:none;border-right:4px dashed #cdd7ec;position:relative}.lane.s{width:100px;background:repeating-linear-gradient(#e7ecff 0 58px,#c6cff2 58px 61px);border-right:5px solid #1c2145}.lane b{position:absolute;bottom:58px;left:10px;right:10px;background:#f1f6ff;color:#273a63;border-radius:12px;text-align:center;font:700 14px/34px var(--h)}.lane .hat{position:absolute;left:14px;right:14px;top:188px;height:56px;border-radius:50%;background:radial-gradient(#4f628c 55%,#8fa6cc 57%);border:3px solid #22294c}.lane.ok b{background:var(--ok)}.lane.ok .hat{background:radial-gradient(#ffd04a 50%,#e59d1d 55%)}.lane .car{position:absolute;width:66px;left:14px;top:-150px;animation:car var(--d) linear infinite;animation-delay:var(--l)}@keyframes car{to{transform:translateY(560px)}}.lane.ok .car{display:none}.lane .wt{position:absolute;width:62px;left:15px;top:-34px}.gate{position:absolute;top:92px;left:4px;right:4px;height:40px;z-index:2}.gate::before{content:'';position:absolute;left:0;top:-4px;width:15px;height:44px;border-radius:5px;background:linear-gradient(90deg,#ffd04a,#f09a10);border:2.5px solid #1c2145}.gate::after{content:'';position:absolute;left:2px;top:-15px;width:12px;height:12px;border-radius:9px;background:#ff3d55;border:2px solid #1c2145;box-shadow:0 0 12px #ff3d55}.gate i{position:absolute;left:9px;top:5px;width:84px;height:13px;border-radius:7px;border:2.5px solid #1c2145;background:repeating-linear-gradient(115deg,#ff3247 0 11px,#fff 11px 22px);transform-origin:5px 50%}.gate.new i{animation:gt .55s cubic-bezier(.3,1.6,.5,1) backwards}@keyframes gt{from{transform:rotate(-84deg)}}.lane .hit{animation:none;top:120px}#hero{position:absolute;width:88px;top:142px;left:6px;transition:left .35s;z-index:3}
+.bar{height:9px;border-radius:9px;background:#161a2c;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--g1),#a58aff);min-width:9px}
+.cal{display:grid;grid-auto-flow:dense;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.cal button{aspect-ratio:1;border-radius:14px;position:relative;overflow:hidden;font:800 20px var(--h);background:var(--c);padding:7px;text-align:left;vertical-align:top;display:block}.cal button span{position:absolute;top:6px;left:9px;text-shadow:0 2px 0 #0006;z-index:1}.cal img{position:absolute;width:64%;right:2px;bottom:2px}.cal .wide{grid-column:span 2;aspect-ratio:auto}.cal .wide img{width:auto;height:92%;right:12px}.cal .now{outline:3px solid var(--gold);outline-offset:-3px}.cal .done{filter:saturate(.35) brightness(.65)}
+.raf{border-radius:24px;overflow:hidden;margin-bottom:12px;border:1px solid var(--ln);background:var(--p1)}.raf>div:first-child{background:var(--c);padding:18px;position:relative;min-height:200px}.raf div>img{position:absolute;right:10px;bottom:10px;width:42%}.raf .big{font:800 30px var(--h);color:var(--gold);margin:8px 0 14px}.raf .tm{display:flex;gap:6px}.raf .tm span{background:#0003;border:1px solid #ffffff24;border-radius:13px;width:54px;padding:7px 0;text-align:center;font-size:13px}.raf .tm b{display:block;font:700 18px var(--h)}.raf>div:last-child{padding:12px}
+nav{position:fixed;z-index:30;bottom:14px;left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 20px));display:grid;grid-template-columns:repeat(4,1fr);background:linear-gradient(100deg,#253154,#37305e);border:1px solid #7f94c9;border-radius:32px;padding:6px;box-shadow:0 12px 30px #0a0c1aa0}nav>svg{position:absolute;left:14px;right:14px;top:-9px;width:calc(100% - 28px);height:16px;pointer-events:none}:lang(kk) nav button{font-size:13px!important}nav button{padding:0;min-height:52px;border-radius:26px;font-weight:700;color:#b9c0e0;font-size:15px}nav .on{background:linear-gradient(100deg,#4b5c98,#5c4c8c);color:#fff;box-shadow:inset 0 0 0 1px #8d95d2}
+dialog{border:0;padding:0;color:inherit;background:var(--bg);width:min(480px,100%);max-width:none;max-height:88dvh;margin:auto auto 0;border-radius:30px 30px 0 0;border-top:1px solid var(--ln);overflow:auto}dialog::backdrop{background:#070914c9}dialog>div{padding:20px 16px 28px}dialog .cls{width:44px;height:44px;border-radius:99px;background:var(--p2);font-size:20px;flex:none}
+.stage{border-radius:26px;padding:16px;position:relative;overflow:hidden;border:1px solid #ffffff24;margin-top:8px}.bet{display:flex;align-items:center;gap:6px;background:#1c2034;border:1px solid var(--ln);border-radius:18px;padding:6px 6px 6px 14px}.bet .st{width:24px;height:24px}.bet input{height:44px;border:0;background:none;padding:0 4px;flex:1}.bet button{min-width:44px;height:44px;border-radius:13px;background:var(--p2);font-weight:700;padding:0 10px;font-size:15px}
+.mg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.mg button{aspect-ratio:1;border-radius:14px;background:linear-gradient(#a48aff,#7a55ef);box-shadow:0 5px 0 #3b1fa6;padding:5px}.mg button:active{transform:translateY(3px);box-shadow:0 2px 0 #3b1fa6}.mg .o{background:#2a1c86;box-shadow:inset 0 3px 8px #0006}.mg .f{background:#33249a;box-shadow:none;opacity:.55}
+.hs{background:linear-gradient(#1f0d55,#4d1a8f);display:grid;gap:7px}.fl{display:grid;grid-template-columns:62px repeat(3,minmax(0,1fr));gap:8px;align-items:center;opacity:.6;border-radius:14px;padding:3px}.fl.cur{opacity:1;background:#7dff4a2e;box-shadow:0 0 0 2px #7dff4a}.fl.ok{opacity:1}.fl b{font:700 13px var(--h);text-align:center}.fl button{height:54px;border-radius:26px 26px 5px 5px;background:radial-gradient(circle at 80% 58%,#ffc93a 0 4px,transparent 5px),linear-gradient(90deg,#7a3f28,#935037 50%,#6a3320);border:3px solid #4a2114;opacity:1}.fl .op{background:#150a33;opacity:.6}.fl .me{opacity:1;border-color:#ffd04a}.fl img{height:46px;margin:auto}
+.bj{background:radial-gradient(circle at 50% 20%,#1f9a5e,#0a4a2e);text-align:center;font-weight:700}.hand{display:flex;justify-content:center;min-height:122px;padding:8px 0}.pc{width:80px;height:112px;margin-left:-26px;border-radius:12px;background:linear-gradient(140deg,#fff,#dfe3f3);box-shadow:0 6px 14px #0007;text-align:left;padding:5px 9px;font:700 21px/1 var(--h);position:relative;animation:deal .3s backwards;animation-delay:calc(var(--i)*60ms)}.pc:first-child{margin-left:0}.pc i{display:block;font:22px Arial}.pc b{position:absolute;right:9px;bottom:6px;font:44px/1 Arial}.pc.bk{background:linear-gradient(#5a2cd6,#2b1070);border:3px solid #ffd04a}.pc.bk img{margin-top:18px}@keyframes deal{from{transform:translate(90px,-120px) rotate(20deg);opacity:0}}#bjm{font:800 19px var(--h);color:var(--gold)}
+.mrg{background:radial-gradient(circle at 50% 30%,#18b5b0,#053c49 75%)}.mrg #hat{width:150px;margin:0 auto 10px;filter:drop-shadow(0 0 18px #ff6fe0)}.mrg .row button{width:54px;height:54px;border-radius:16px;border:2px dashed #ffffff66;font-size:24px;padding:4px}
+.arn{height:330px;padding:0;background:#14172c}.arn>div{position:absolute;border:2px solid #14172c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.arn span{background:#14172cc0;border-radius:99px;padding:3px 9px;font-weight:700;font-size:13px}#ball{position:absolute;width:42px;margin:-21px;filter:drop-shadow(0 4px 5px #0008)}
+.stm{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;overflow:hidden}.stm>div{aspect-ratio:1;border-radius:12px;background:#1a0a5a59;padding:3px;transition:opacity .2s}.stm.sh>div:not(.hit){opacity:.25}.stm.sh .hit{background:#ffd04a66;box-shadow:0 0 0 2px #ffd04a}
+.flt{height:350px;background:linear-gradient(#3a7dff,#8fd0ff 52%,#ffe9c8 78%)}.sun{position:absolute;right:26px;top:22px;width:62px;height:62px;border-radius:50%;background:#fff6c4;box-shadow:0 0 0 14px #fff3b055,0 0 60px 26px #ffe98a88}.cd{position:absolute;inset:0;background:radial-gradient(ellipse 46px 30px at 70px 90px,#fff 98%,transparent),radial-gradient(ellipse 62px 22px at 76px 106px,#fff 98%,transparent),radial-gradient(ellipse 30px 22px at 108px 96px,#fff 98%,transparent),radial-gradient(ellipse 52px 24px at 290px 196px,#fff 98%,transparent),radial-gradient(ellipse 30px 26px at 278px 182px,#fff 98%,transparent);background-size:420px 100%;opacity:.95}.cd.b{opacity:.55;transform:translateY(-34px) scale(.6);transform-origin:0 0;width:180%}.flt.go .a{animation:cl 3s linear infinite}.flt.go .b{animation:cb 7s linear infinite}@keyframes cl{to{background-position-x:-420px}}@keyframes cb{to{background-position-x:-420px}}.flt .sea{position:absolute;inset:80% 0 0;background:repeating-radial-gradient(ellipse 34px 12px at 30px 0,#ffffff66 0 1px,transparent 2px 9px) 0 0/60px 18px,linear-gradient(#22b8e0,#0b6fc0);border-top:3px solid #dff8ff}.flt.go .sea{animation:sea .5s linear infinite}@keyframes sea{to{background-position:-60px 0,0 0}}.isl{position:absolute;bottom:15%;left:105%;width:84%;height:30px;border-radius:8px 8px 22px 22px;background:repeating-linear-gradient(90deg,#fff 0 22px,transparent 22px 44px) 0 9px/100% 4px no-repeat,linear-gradient(#4a5270 60%,#d8433f 60%);box-shadow:0 5px 0 #8a2530;transition:left .8s}.land .isl{left:14%}#pln{position:absolute;width:210px;left:16%;top:40%;margin-top:-105px;transition:top .7s,transform .5s;z-index:2}#pln img{filter:drop-shadow(0 16px 10px #0b3a6a55);animation:fl 1.1s ease-in-out infinite}#pln>i{position:absolute;left:87%;top:35%;width:7%;height:36%;border-radius:50%;background:linear-gradient(#fff9,#ffffff30 50%,#fff9);border:1.5px solid #ffffff99;animation:prp .09s linear infinite}@keyframes prp{50%{transform:scaleY(.82);opacity:.55}}#fm{position:absolute;top:14px;left:18px;font:800 30px var(--h);color:#fff;text-shadow:0 3px 0 #1a3f8a88;z-index:3}.flt span{position:absolute;left:110%;font:800 20px var(--h);background:#fff;color:#1a8a50;border-radius:99px;padding:7px 14px}.flt .bad{background:#3a2350;color:#ff9db0}
+.nft{border-radius:26px;position:relative;overflow:hidden;background:radial-gradient(circle,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 45%,color-mix(in srgb,var(--c) 55%,#000));padding:18px}.nft .pt{position:absolute;inset:0;opacity:.13;background-size:74px 74px}.nft>img{width:74%;margin:auto;position:relative;filter:drop-shadow(0 18px 18px #0007);animation:fl 3s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-9px) rotate(2deg)}}.nft em{position:absolute;right:-46px;top:26px;width:180px;text-align:center;transform:rotate(45deg);background:#0006;font:700 13px/26px Onest}
+.flt2{position:sticky;top:68px;z-index:15;background:var(--bg);margin:14px -14px 0;padding:8px 14px;display:flex;gap:8px;border-bottom:1px solid #ffffff14}.flt2>.chip{flex:none;width:44px;padding:0;display:grid;place-items:center}.tk{border-radius:24px;padding:16px;display:flex;align-items:center;gap:12px;margin-top:12px;border:1px solid color-mix(in srgb,var(--c) 70%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 38%,var(--p1)),var(--p1) 70%);width:100%;text-align:left}.tk>img{width:56px;background:#0003;border-radius:16px;padding:4px}.tk>b{flex:1}.tk>span{border:1px solid color-mix(in srgb,var(--c) 80%,transparent);background:color-mix(in srgb,var(--c) 25%,transparent);border-radius:16px;padding:9px 12px;font:700 14px var(--h);white-space:nowrap}.capn{position:absolute;left:0;top:0;width:100%;height:13px}
+.lvc{width:58px;height:58px;border-radius:20px;display:grid;place-items:center;font:800 22px var(--h);background:linear-gradient(145deg,#ffe27a,#f09a10);color:#4a2400;box-shadow:inset 0 2px 0 #fff9}.vpb{width:100%;margin-top:12px;border-radius:24px;border:1.5px solid #ffd04a;background:linear-gradient(100deg,#6a3d05,#c47a10 60%,#ffcf52);display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:left}.vpb>img{width:62px}.vpb>span:nth-child(2){flex:1;font-weight:600}.vpb .price{flex:none;margin:0;white-space:nowrap;display:flex;align-items:center;gap:4px}.vpb b{font:800 19px var(--h)}
+.pgh,.pgr{display:grid;grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);gap:8px;align-items:center;text-align:center}.pgh{margin-bottom:8px}.pr{border-radius:18px;min-height:66px;padding:7px 9px;display:flex;align-items:center;gap:8px;background:var(--p1);border:1px solid var(--ln);font-weight:600;font-size:13px;text-align:left;position:relative;line-height:1.2;opacity:1!important}.pr img{width:46px;height:46px;border-radius:12px;flex:none;object-fit:contain}.pr img.ps{width:32px;height:32px;margin:0 7px}.pr.v{background:linear-gradient(110deg,#4a3110,#2c2540);border-color:#8a6a28}.pr.rdy{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok),0 0 18px #4fe08e40}.pr.got img,.pr.got span{opacity:.4}.pr.lk img{filter:saturate(.55) brightness(.75)}.pr em{position:absolute;right:7px;top:5px;font-style:normal;color:var(--ok);font-weight:800}.pr em.l{width:11px;height:9px;border-radius:3px;background:#a3a9cb;top:12px}.pr em.l::before{content:'';position:absolute;left:2px;top:-6px;width:7px;height:8px;border:2px solid #a3a9cb;border-bottom:0;border-radius:5px 5px 0 0}.pr small{display:block;font-size:13px;color:var(--mut);font-weight:500}.pr.ex{background:linear-gradient(110deg,#7a4a08,#5a1f8a);border-color:#ffd04a;box-shadow:0 0 18px #ffd04a40;min-height:88px}.pr.ex{padding:7px 6px;gap:4px}.pr.ex img{width:54px;height:54px;filter:none!important}.pr.ex small{color:var(--gold)}.exs{margin-top:12px;border-radius:24px;padding:13px 12px 10px;background:radial-gradient(circle at 80% 0,#6a2bd0,#231a44 70%);border:1px solid #8a5ae0}.exs>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:6px}.exs button{text-align:center;font-weight:700;font-size:14px;color:var(--gold)}.exs span{background:#0005;border-radius:99px;padding:3px 10px}.exs img{margin-bottom:4px}.ln{width:40px;height:40px;border-radius:14px;margin:auto;display:grid;place-items:center;background:#161a2c;border:1px solid var(--ln);color:var(--mut);font-size:15px}.ln.on{background:linear-gradient(var(--g1),var(--g2));color:#fff;border-color:#aaa4ff}
+.nw{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 9px;font-size:14px;margin-bottom:8px}.nw i{display:inline-block;width:11px;height:11px;border-radius:9px;border:2px solid #6b739f;margin-right:4px}.nw .x{background:#ff7285;border-color:#ff7285}.nw .g{border-color:var(--gold);box-shadow:0 0 8px #ffd04a}.nw small{font-size:13px;color:var(--mut)}
+#toast{position:fixed;z-index:50;top:74px;left:50%;transform:translate(-50%,-160px);background:#333a62;border:1px solid #6973ad;border-radius:18px;padding:12px 18px;font-weight:600;transition:transform .3s;width:max-content;max-width:90%}#toast.on{transform:translate(-50%,0)}
+.back{min-height:44px;font-weight:700;color:#c3c9ee}
+</style>
+<style>
+:root{--bg:#0f111a;--p1:#171a27;--p2:#1f2333;--ln:#2a2f44;--mut:#8f96b3;--g1:#4f63f0;--g2:#6a4fe0;--gold:#f2c14e}
+h1,h2,h3{letter-spacing:-.02em}h2{font-size:18px;font-weight:700}h3{font-weight:700}
+.btn{border-radius:14px;box-shadow:inset 0 1px 0 #ffffff2b;font-weight:600}.btn.alt{box-shadow:inset 0 0 0 1px var(--ln)}.btn.red{background:#3a1c2c;color:#ffb3c0}
+.card,.stage,.case,.ban>button,.game,.raf,.tk,.exs,.vpb{border-radius:18px}.chip{border-radius:12px;font-weight:500}.seg{border-radius:14px;background:#13161f}.seg button{border-radius:11px}.price{border-radius:10px;box-shadow:none}
+header .bal,header .btn,header .av img{border-radius:12px}header .bal{background:var(--p1)}
+.game{border-color:#ffffff14}.game h3{font-size:17px}.game small{border-radius:9px;background:#090b12b8;font-weight:600}
+.it{border-radius:14px;border:1px solid var(--ln);border-bottom:3px solid var(--c);background:radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--c) 34%,transparent),transparent 62%),var(--p1)}
+.trk>div{border-radius:14px;border:1px solid var(--ln);border-bottom:3px solid var(--c);background:radial-gradient(circle,color-mix(in srgb,var(--c) 36%,transparent),transparent 68%),#141722}
+.live>div{border-radius:12px;border:1px solid var(--ln);border-bottom:3px solid var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 24%,transparent),transparent 70%),var(--p1)}.live .t{border-bottom-width:1px;background:var(--p1)}
+.tk{border-color:var(--ln);background:var(--p1)}.tk>img{background:var(--p2);border-radius:12px}.tk>span{border-radius:10px;border-color:var(--ln);background:var(--p2);font-weight:600;font-family:Onest,sans-serif}
+.cal button{border-radius:12px;border:1px solid var(--ln);font-size:17px}.cal button span{text-shadow:none}.raf .big{font-size:26px}.raf .tm span{border-radius:10px}
+.vpb{background:linear-gradient(100deg,#1b1710,#3b2d12);border:1px solid #7a6230}.vpb b{color:var(--gold)}.exs{background:var(--p1);border-color:var(--ln)}.lvc{border-radius:14px;background:#2a2416;color:var(--gold);border:1px solid #7a6230;box-shadow:none}
+.pr{border-radius:14px}.pr.v{background:linear-gradient(110deg,#231d12,var(--p1));border-color:#4a3e24}.pr.rdy{border-color:#4fe08e99;box-shadow:none}.pr.ex{background:linear-gradient(110deg,#3a2c10,#241a3a);border-color:#a5853c;box-shadow:none}.ln,.ln.on{border-radius:10px}.ln.on{background:var(--g1);border-color:var(--g1)}
+nav{border-radius:20px;background:#151825f2;border-color:var(--ln);padding:5px;box-shadow:0 10px 30px #000a}nav button{border-radius:15px;min-height:54px;font-size:13px;font-weight:600;color:var(--mut)}nav button svg{display:block;width:23px;margin:0 auto 2px}nav .on{background:var(--p2);box-shadow:none;color:#fff}nav .on svg{color:#8f9bff}
+.bet,.pick,.pl,input[type=text],input[type=number]{border-radius:14px}.bet{background:var(--p1)}.bet input{border-radius:0}.bet button{border-radius:10px}.mnb{font-size:14px;color:var(--mut);margin:8px 2px 10px}
+.mg button{border-radius:11px;background:linear-gradient(#434c86,#343b6c);box-shadow:0 3px 0 #1a1f40}.mg button:active{box-shadow:0 1px 0 #1a1f40}.mg .o{background:#10142c}.mg .f{background:#1a1f40}
+.hs{background:linear-gradient(#100e1e,#221a38)}.fl.cur{background:#ffffff12;box-shadow:0 0 0 1.500px #8f9bff}.mrg{background:radial-gradient(circle at 50% 30%,#1a4650,#0c1820 75%)}.mrg #hat{filter:drop-shadow(0 14px 14px #0008)}.arn>div{overflow:hidden;filter:saturate(.62) brightness(.8)}.bj{background:radial-gradient(circle at 50% 20%,#17633f,#082a1c)}
+.stm>div{border-radius:10px;background:#0a0c1880}dialog{border-radius:22px 22px 0 0;background:#12141f}dialog .cls{border-radius:12px}.nft{border-radius:18px;background:radial-gradient(circle at 50% 44%,color-mix(in srgb,var(--c) 58%,#1a1d2b),color-mix(in srgb,var(--c) 20%,#10121b) 72%)}.nft .pt{opacity:.05}
+#toast{border-radius:12px;background:#232840;border-color:var(--ln)}.ban b{font-size:24px;text-shadow:none}.ban em{border-radius:12px;font-size:15px}.snow i{opacity:.16}.flt{background:linear-gradient(#12235c,#4a74cf 55%,#e8b48a 80%)}.sun{opacity:.7}.road{background:#232736}.lane{border-right-color:#6c7391}.lane.s{background:repeating-linear-gradient(#4a5068 0 58px,#3a4058 58px 61px)}.lane b{background:#eef0fa;border-radius:9px}
+</style>
+<style>.pf{margin-top:6px;background:var(--p1);border:1px solid var(--ln);border-radius:20px;overflow:hidden;padding-bottom:18px}.pf>*:not(.pfb){margin-left:16px;margin-right:16px}.pfb{height:132px;position:relative;overflow:hidden}.pfb>img{position:absolute;right:58px;top:-6px;width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 12px 18px #0008)}.pfs{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:14px;background:#0f111ab3;color:#fff;border:0;display:grid;place-items:center}.pfh{display:flex;justify-content:space-between;align-items:flex-end;margin-top:-46px;position:relative}.pfa{width:92px;height:92px;border-radius:26px;background:#1b1f30;border:3px solid var(--f);box-shadow:0 0 0 4px var(--p1);overflow:hidden;display:grid;place-items:center}.pfa img{width:100%;height:100%;object-fit:contain}.pfh .btn{height:44px;padding:0 16px;font-size:15px}.pf .pfn{margin-top:14px;margin-bottom:6px;font-size:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfl{margin-bottom:8px;font-size:15px}.pfm{margin-top:12px}.pfm p{font:800 32px var(--h);margin:4px 0 14px}.pft{display:flex;background:var(--p1);border-radius:12px;padding:3px}.pft button{border:0;background:none;color:var(--mut);min-height:38px;padding:0 12px;border-radius:9px;font-weight:600;font-size:14px}.pft [aria-pressed=true]{background:var(--p2);color:#fff}.pfg{margin-top:12px;display:grid;grid-template-columns:92px 1fr;gap:18px;align-items:center}.pfr{position:relative;display:grid;place-items:center}.pfr b{position:absolute;font-size:20px}.pfg dl{margin:0;display:grid;gap:9px;min-width:0}.pfg dl div{display:flex;justify-content:space-between;gap:10px;font-size:14px}.pfg dt{color:var(--mut)}.pfg dd{margin:0;font-weight:700;text-align:right}.pfc{grid-column:1/-1;border-top:1px solid var(--ln);padding-top:14px;font-size:13px}.pfd{display:flex;align-items:flex-end;gap:3px;height:64px;margin:10px 0 6px}.pfd i{flex:1;background:#2f3449;border-radius:3px 3px 0 0}.pfd i.on{background:#7d8cff}.lk>p,.lk>label{display:block;margin:16px 0 8px}.lk>label{margin-top:0}.lk input{height:50px;font-size:16px;width:100%}.lkb{display:grid;grid-template-columns:1fr 1fr;gap:9px}.lkb button{height:72px;border-radius:14px;border:2px solid transparent;position:relative;overflow:hidden;color:#fff;font-weight:700;text-align:left;padding:0 12px}.lkb img{position:absolute;right:4px;top:4px;width:64px;height:64px;object-fit:contain}.lkb span{position:relative;text-shadow:0 1px 4px #000a}.lka{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.lka button{aspect-ratio:1;border-radius:14px;background:#1b1f30;border:2px solid transparent;padding:3px;overflow:hidden}.lka img{width:100%;height:100%;object-fit:contain}.lkf{display:flex;gap:10px}.lkf button{width:44px;height:44px;border-radius:14px;border:4px solid var(--k);background:#1b1f30}.lkf [aria-pressed=true]{background:var(--k)}.lkb [aria-pressed=true],.lka [aria-pressed=true]{border-color:#fff}</style>
+<main id="m"></main></div>
+<nav id="nav"></nav><dialog id="dlg"><div id="db"></div></dialog><div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="pay.js"></script>
+<script src="play.js"></script>
+<script>{
+const $=s=>document.querySelector(s),R=Math.random,ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pk=a=>a[ri(0,a.length-1)],f=n=>Math.floor(n).toLocaleString('uk-UA').replace(/\u00a0/g,' ');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,T=ms=>calm?60:ms;
+const uri=s=>'data:image/svg+xml,'+encodeURIComponent(s);
+/* ---------- art: gifts are 3D renders in i/, game covers in g/, cases in c/ ---------- */
+const O='stroke="#171b38" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const svg=(b,c,d,w=100,h=100)=>uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="g" x2=".4" y2="1"><stop stop-color="${c}"/><stop offset="1" stop-color="${d}"/></linearGradient></defs>${b}</svg>`);
+const STAR=svg('<path d="M50 5q5 0 8 8l9 20 21 3q15 3 4 14L77 65l4 21q1 13-11 7L50 83 30 93q-12 6-11-7l4-21L8 50Q-3 39 12 36l21-3 9-20q3-8 8-8z" fill="url(#g)"/>','#ffdf6b','#ffae1f'),s=`<img class="st" src="${STAR}" alt="зірок">`;
+const I=`clv|Lucky Clover|1
+flw|Happy Flower|1
+chr|Cherry Duo|2
+duk|Bath Duck|2
+bal|Love Balloon|3
+roz|Red Rose|3
+srd|Ribbon Heart|5
+don|Pink Donut|5
+ldn|Swirl Pop|5
+gry|Lucky Shroom|8
+brg|Happy Burger|8
+mis|Teddy Bear|10
+stb|Berry Love|10
+pod|Gift Box|12
+tul|Tulip Bunch|15
+rkt|Mini Rocket|15
+cnd|Cozy Candle|20
+mug|Cocoa Mug|25
+cac|Hug Cactus|30
+mor|Smiley Cone|35
+gng|Ginger Pal|45
+cuk|Candy Cane|55
+kub|Golden Cup|120
+ldn-2|Lime Pop|125
+don-2|Mint Donut|140
+klv|Dropi Key|140
+shp|Frost Hat|146
+pch|Sweet Peach|155
+alm|Ice Diamond|160
+dic|Lucky Dice|170
+kks-2|Choco Muffin|180
+stk|Santa Sock|205
+mor-2|Mint Cone|215
+kks|Frosty Muffin|240
+flw-2|Sky Flower|240
+blt|Zappy Bolt|260
+shp-2|Santa Hat|270
+trt|Party Cake|275
+rnb|Rainbow Joy|290
+mis-2|Pink Teddy|290
+zir|Sleepy Star|310
+stb-2|Choco Berry|310
+wre|Xmas Wreath|330
+lnt|Warm Lantern|350
+mdl|Star Medal|390
+tul-2|Sunny Tulips|410
+zil|Dream Potion|420
+bal-2|Gold Balloon|440
+ruk|Snow Mitts|460
+duk-2|Punk Duck|470
+tre|Xmas Tree|480
+gry-2|Toxic Shroom|520
+kul|Winter Globe|540
+eye|Magic Eye|560
+lip|Hot Lips|620
+snz|Bo Snowman|640
+zil-2|Lime Potion|640
+png|Pixie Penguin|720
+wnd|Star Wand|740
+slm|King Slime|780
+cac-2|Pink Cactus|840
+kot|Misty Cat|860
+pad|Game Pad|890
+zir-2|Lava Star|920
+pry|Boo Ghost|960
+dic-3|Neon Dice|1010
+grb|Zebra Shroom|1085
+bun|Carrot Bunny|1100
+blt-2|Violet Bolt|1130
+kbx|Ocean Ring|1150
+dzv|Holly Bells|1200
+kot-2|Ginger Cat|1220
+hph|Cat Phones|1240
+ruk-2|Neon Mitts|1290
+rng|Ice Ring|1300
+prf|Star Perfume|1320
+mor-3|Unicorn Cone|1380
+bok|Spell Book|1420
+slm-2|Berry Slime|1460
+kkm|Polar Muffin|1490
+oct|Octo Pie|1540
+kzn|Slime Pot|1580
+pry-2|Lime Ghost|1600
+glv|Champ Glove|1650
+grz|Jack Ember|1700
+bun-2|Choco Bunny|1720
+vin|Vinyl Star|1750
+don-3|Cosmic Donut|1850
+zrm|Frozen Star|1860
+eye-2|Lava Eye|1900
+wnd-2|Moon Wand|1950
+skl|Flower Skull|1980
+sbz|Neo Snowman|1996
+prf-3|Ocean Perfume|2050
+slm-3|Ocean Slime|2100
+ruv|Cherry Mitts|2150
+hrg|Time Glass|2250
+bom|Boom Bomb|2350
+kzn-2|Lava Pot|2380
+bag|Sunset Bag|2450
+pad-2|Fire Pad|2550
+vkp|Witch Hat|2600
+lnt-2|Neon Lantern|2620
+fox|Foxy|2700
+oct-2|Ocean Octo|2700
+ktm|Neon Cat|2800
+lip-2|Neon Lips|2850
+trt-2|Royal Cake|2900
+pnd|Bamboo Panda|3000
+klz|Gold Key|3100
+chr-2|Golden Cherry|3150
+mis-3|Night Teddy|3300
+zlk|Flame Potion|3400
+hph-2|Ice Phones|3450
+snk|Royal Snake|3600
+kot-3|Candy Cat|3850
+kpm|Magic Hat|3900
+duk-3|Royal Duck|4050
+med|Heart Locket|4100
+med-2|Ocean Locket|4250
+ufo|Ufo Friend|4400
+bok-2|Fire Book|4550
+kub2|Amethyst Cup|4600
+kpm-2|Pink Magic Hat|4700
+zir-3|Galaxy Star|4900
+pln|Nova Planet|5100
+lmp|Genie Lamp|5200
+vin-2|Neon Vinyl|5350
+kri|Pink Shard|5600
+prf-2|Night Perfume|5800
+hrg-2|Royal Hourglass|6050
+frg|Prince Frog|6200
+trd|Domed Rose|6400
+dic-2|Gold Dice|6700
+kbr|Ruby Ring Box|6900
+krn|Ruby Crown|7200
+snk-2|Candy Snake|7400
+bag-2|Pink Bag|7600
+skl-2|Neon Skull|7900
+kri-2|Emerald Shard|8200
+rnv|Volcano Ring|8226
+fox-2|Arctic Fox|8500
+wat|Golden Watch|8800
+brl|Blood Diamond|9500
+kbx-2|Royal Ring|9800
+brl-2|Emerald|10400
+vov|Wolf Mask|10900
+frg-2|Sky Frog|11600
+fox-3|Violet Fox|12100
+yay|Dragon Egg|12400
+bag-3|Emerald Bag|13900
+rkz|Zenith Rocket|14790
+wat-2|Ice Watch|15900
+brl-3|Violet Diamond|16800
+yay-2|Magma Egg|18200
+krz|Dawn Crown|19684
+pch-2|Magic Plum|20600
+yay-3|Royal Egg|22800
+ufo-2|Golden Ufo|24100
+ktz|Pharaoh Cat|25396
+mch-2|Flame Blade|27600
+vog|Sun Mask|29800
+skl-3|Gold Skull|32400
+mch|Storm Blade|33900
+frg-3|Golden Frog|37800
+aur|Aurora Shard|42433
+drp|Golden Dropi|73693
+x1|Frost Dropi|150
+x2|Ruby Dropi|250
+x3|Chrome Dropi|400
+x4|Emerald Dropi|600
+x5|Cosmic King|1000`.split('\n').map(l=>{const[id,n,p]=l.split('|');return{id,n,p:+p,src:`i/${id}.webp`}}),
+IT=Object.fromEntries(I.map(i=>[i.id,i])),RR=[[60,'Звичайний','#8d96b8'],[800,'Незвичайний','#3a7bff'],[2500,'Рідкісний','#8a4dff'],[6000,'Епічний','#f0489f'],[12000,'Легендарний','#f43d4e'],[1/0,'Золотий','#f5bd3b']];
+for(const i of I){i.x=/^x\d$/.test(i.id);i.r=i.x?RR[5]:RR.find(r=>i.p<r[0])}const IP=I.filter(i=>!i.x);
+const DROP='g/x-dr.webp',RIDE='g/x-rk.webp',UAV=uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"><rect width="44" height="44" fill="#2b3150"/><circle cx="22" cy="17" r="7.5" fill="#aab2d8"/><path d="M7 41c1-11 8-15 15-15s14 4 15 15z" fill="#aab2d8"/></svg>');
+const CAR=['#ef4b5c','#ffb52e','#41b883','#5b74ff'].map(c=>svg(`<rect x="4" y="22" width="10" height="26" rx="4" fill="#171b38"/><rect x="66" y="22" width="10" height="26" rx="4" fill="#171b38"/><rect x="4" y="92" width="10" height="26" rx="4" fill="#171b38"/><rect x="66" y="92" width="10" height="26" rx="4" fill="#171b38"/><rect x="9" y="5" width="62" height="130" rx="20" fill="${c}" ${O}/><path d="M17 88h46l-5 20H22z" fill="#bfe3ff" ${O}/><path d="M20 28h40l3 12H17z" fill="#bfe3ff" ${O}/><rect x="19" y="44" width="42" height="40" rx="8" fill="#fff" opacity=".22"/><path d="M15 125h12M53 125h12" stroke="#fff6b0" stroke-width="6" stroke-linecap="round"/>`,c,c,80,140));
+/* ---------- cases: published chance is the real chance ---------- */
+const K=`day|Подарунок дня|0|Безкоштовні|#ff9a3a|pod mis clv roz rkt flw chr duk bal srd don brg kub shp
+nft|Кейс Дропі|0|Безкоштовні|#ff4fb0|duk don ldn brg tul flw chr bal gry stb mis cuk kub klv
+sno|Сніговики|50|Новий рік|#a05cff|snz kks png sbz kul mis pod gry cuk kub shp zrm
+mor|Мороз|65|Новий рік|#ff6fc0|ruk shp zrm rng fox-2 srd pod rkt mor kul png dzv
+ily|Ялинкові іграшки|75|Новий рік|#ff3d55|wre tre stk cuk dzv mis roz don kub zir kul snz ruv
+sni|Сніжок|90|Новий рік|#4fc0ff|png snz ruk alm kks pod gry cuk zil zrm sbz kbx
+prn|Пряники|140|Новий рік|#ff9a4a|gng mug stk cnd trt mis pod don cuk kks-2 kul wre bun-2 trt-2
+san|Санта|230|Новий рік|#ff5a4a|shp-2 stk dzv ruv tre cuk rkt pod kks kul png kpm
+kor|Крижана корона|440|Новий рік|#58b0ff|rng alm ruk zrm kbx kub kks zil png dzv kri fox-2 wat-2
+sol|Солодощі|60|Солодке|#ff62a8|don ldn mor kks trt srd cuk mis don-2 kub mor-2 kkm
+kon|Кондитерська|260|Солодке|#ffb04d|trt kkm don-3 kks mor-3 cuk kks-2 klv zir zil trt-2 kri
+kaf|Кафе|85|Солодке|#ff8a3a|brg mug don stb gng mis roz chr trt stb-2 kks-2 kkm trt-2
+frk|Фрукти|100|Солодке|#ff5a3a|pch chr stb stb-2 chr-2 clv srd roz ldn mug pch-2 kks
+mix|Мікс Дропі|490|Ігри|#29d0ff|rnb blt-2 zir-2 ldn-2 bal-2 ruk-2 glv eye-2 wnd-2 oct-2 mis-3 kpm-2 vin-2 hrg-2 dic-2 brl-2 brl-3
+gmr|Геймер|160|Ігри|#8a5cff|pad hph dic klv klz rkt duk brg mdl blt vin pad-2 dic-3 hph-2
+klc|Клавіші|110|Ігри|#49d8ff|klv klz rkt bom ktm don gry mor kub kks zil
+kos|Космос|330|Ігри|#7a5cff|pln ufo rkt rkz zir-3 alm kub klv kks zil grb kri ufo-2 aur
+msk|Маски|650|Ігри|#ff8a2a|vov vog skl vkp kpm kub kks zil kot pry skl-2 skl-3
+kot|Мурчики|300|Тварини|#5cff9a|ktm kot kot-2 kot-3 ktz mis mor cuk alm zir pry rkz
+zoo|Зоопарк|190|Тварини|#ff9a2a|fox pnd bun gng oct mis mis-2 duk-2 png kot snk frg duk-3
+bal|Болото|520|Тварини|#7aff3a|frg slm snk frg-2 slm-2 gry kub zil-2 gry-2 slm-3 frg-3 snk-2
+lis|Чарівний ліс|95|Тварини|#8a5cff|grb gry-2 fox flw pry mis roz don kks zil vkp fox-3
+gel|Геловін|460|Містика|#ff7a1a|grz pry-2 vkp kzn-2 skl ldn cuk kub cnd zil zlk skl-2
+alh|Алхімік|870|Містика|#c04dff|zil-2 zlk kzn aur kri-2 alm kub kks bok wnd hrg rng rnv
+arb|Східна ніч|1300|Містика|#ffb02a|lmp hrg bok lnt eye wnd kub kks snk kot-3 bok-2 lnt-2 kri-2 ktz
+lov|Для закоханих|590|Любов|#ff3d7f|med lip bal kbr tul srd mor cuk trt zil kbx prf krn lip-2 med-2
+flo|Квіти|120|Любов|#ff7ac8|flw tul roz trd flw-2 clv srd pod cac tul-2 cac-2 bun
+mod|Мода|1900|Преміум|#ff6fb0|bag wat prf bag-2 lip kub trt snz pry prf-3 bag-3 wat-2 prf-2
+prs|Каблучки|1100|Преміум|#5cd0ff|kbx rng rnv kbr brl kks zil snz pry kkm kbx-2 krz
+drk|Лігво дракона|2950|Преміум|#1fe0a0|yay mch yay-2 yay-3 mch-2 kot rng zrm ktm kub2 krn aur
+rub|Рубіновий|4600|Преміум|#ff2f4a|brl krn kbr rnv med kkm ruv zlk kri rkz krz
+leg|Легенди|12800|Преміум|#ffb52a|drp mch aur frg-3 skl-3 krn brl vov yay rkz vog ktz`.split('\n').map(l=>{let[id,n,p,cat,c,it]=l.split('|');p=+p;it=it.split(' ').map(i=>IT[i]);const t=(p?p*.84:id=='day'?3.4:4.6);let lo=-1,hi=8,w;for(let i=0;i<50;i++){const k=(lo+hi)/2;w=it.map(x=>x.p**-k);const S=w.reduce((a,b)=>a+b),e=w.reduce((a,b,j)=>a+b*it[j].p,0)/S;e>t?lo=k:hi=k;w=w.map(x=>x/S)}return{id,n,p,cat,c,it,w}}),C=Object.fromEntries(K.map(k=>[k.id,k]));
+const roll=c=>{let r=R();for(let i=0;i<c.it.length;i++)if((r-=c.w[i])<0)return c.it[i];return c.it[0]};
+/* ---------- state ---------- */
+const LG=[['ru','Русский'],['uk','Українська'],['en','English'],['kk','Қазақша'],['be','Беларуская']];
+let S={lang:'ru',bal:window.DROPI?.start??10000,inv:['shp','kot','kub','klv','don'],spent:0,won:0,games:0,wins:0,best:null,top:0,rake:0,cash:0,cal:{},free:{},tasks:{},tier:{},raf:{},promo:0,pn:{},tk:{nft:1},fr:[],rfe:0,un:0,uw:0,dg:0,ref:'',seen:{},stk:{n:0,t:0},plays:{},dd:{},nm:'',bn:'nig',avt:'',fr2:'#8f7bff',snd:1,fast:0};
+try{Object.assign(S,JSON.parse(localStorage.dropi1x||'{}'))}catch{}S.inv=S.inv.filter(i=>IT[i]);S.bal+=Object.values(S.pn).reduce((a,b)=>a+b,+S.pend||0);S.pn={};S.pend=0;if(!S.ref)S.ref=R().toString(36).slice(2,7).toUpperCase();for(const i of S.inv)S.seen[i]=1;
+const NET=window.DropiNet||{};
+const save=()=>{for(const i of S.inv)S.seen[i]=1;try{localStorage.dropi1x=JSON.stringify(S)}catch{}NET.dirty?.()},hud=()=>{$('#bal').textContent=S.bal>=1e6?(S.bal/1e6).toFixed(1).replace('.',',')+' млн':f(S.bal);save()};
+const today=()=>new Date().toDateString();
+const dkey=o=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-o);return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()},dday=()=>{const k=dkey(0);if(!S.dd[k]){S.dd[k]={g:0,w:0,t:0,b:0,p:{}};const m=dkey(30);for(const x in S.dd)if(+x<=m)delete S.dd[x]}return S.dd[k]};
+const pay=(n,g)=>{if(S.bal<n){toast('Не вистачає зірок');topup();return}S.bal-=n;S.spent+=n;S.rake+=n*.0015;S.games++;S.plays[g]=(S.plays[g]||0)+1;{const d=dday();d.g++;d.t+=n;d.p[g]=(d.p[g]||0)+1}hud();return 1};
+const got=(v,n)=>{S.wins++;{const d=dday();d.w++;if(v>d.b)d.b=v}S.won+=v;if(!S.best||v>S.best.v)S.best={v,n}};
+let ac;const beep=(q,d=.05,t='triangle',v=.05)=>{if(!S.snd)return;try{ac??=new AudioContext;const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=q;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch{}},yay=()=>[523,659,784,1047].forEach((q,i)=>setTimeout(()=>beep(q,.25),i*90)),boo=()=>[300,220].forEach((q,i)=>setTimeout(()=>beep(q,.25,'sawtooth',.03),i*130));
+let tt;const toast=t=>{$('#toast').textContent=t;$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),2200)};
+const sheet=(t,b)=>{$('#db').innerHTML=`<div class="row sp" style="margin-bottom:16px"><h3 style="font-size:19px">${t}</h3><button class="cls" data-a="close" aria-label="Закрити">×</button></div>${b}`;if(!$('#dlg').open)$('#dlg').showModal();$('#dlg').scrollTop=0},shut=()=>$('#dlg').open&&$('#dlg').close();
+const im=(i,x='')=>`<img src="${i.src}" alt="" ${x}>`,item=(i,a='',x='')=>`<button class="it" style="--c:${i.r[2]}" ${a}>${im(i)}<span>${i.n}</span><b class="num">${f(i.p)} ${s}</b>${x}</button>`;
+
+/* ---------- languages: source text is Ukrainian, columns are uk|ru|en|kk|be ---------- */
+const LX=`Оформлення|Оформление|Appearance|Безендіру|Афармленне
+Весь час|Всё время|All time|Барлық уақыт|Увесь час
+30 днів|30 дней|30 days|30 күн|30 дзён
+Частка виграшів|Доля выигрышей|Win share|Ұтыс үлесі|Доля выйгрышаў
+Ігри за днями|Игры по дням|Games per day|Күндер бойынша ойындар|Гульні па днях
+Банер|Баннер|Banner|Баннер|Банер
+Аватар|Аватар|Avatar|Аватар|Аватар
+Рамка|Рамка|Frame|Жақтау|Рамка
+Імʼя|Имя|Name|Аты|Імя
+Ніч|Ночь|Night|Түн|Ноч
+Аметист|Аметист|Amethyst|Аметист|Аметыст
+Золото|Золото|Gold|Алтын|Золата
+Крига|Лёд|Ice|Мұз|Лёд
+Рубін|Рубин|Ruby|Лағыл|Рубін
+Смарагд|Изумруд|Emerald|Зүмірет|Смарагд
+Кожен отриманий подарунок можна поставити на аватар.|Любой полученный подарок можно поставить на аватар.|Any gift you have received can be your avatar.|Алынған кез келген сыйлықты аватарға қоюға болады.|Кожны атрыманы падарунак можна паставіць на аватар.
+Мінімальна ставка|Минимальная ставка|Minimum bet|Ең аз ставка|Мінімальная стаўка
+Кинути кулю|Бросить шар|Drop the ball|Шарды тастау|Кінуць шар
+Кинути 5 куль у Plinko|Бросить 5 шаров в Plinko|Drop 5 balls in Plinko|Plinko-ға 5 шар тастау|Кінуць 5 шароў у Plinko
+Куля падає крізь кілочки. Множник комірки, куди вона впаде, множиться на ставку.|Шар падает сквозь колышки. Множитель ячейки, куда он упадёт, умножается на ставку.|The ball falls through the pegs. Your bet is multiplied by the slot it lands in.|Шар қазықшалар арасымен құлайды. Ол түскен ұяшықтың көбейткіші ставкаға көбейтіледі.|Шар падае скрозь калочкі. Множнік ячэйкі, куды ён упадзе, памнажаецца на стаўку.
+На кожному поверсі троє дверей, за одними чекає привид. Підіймайтеся вище або забирайте виграш.|На каждом этаже три двери, за одной ждёт призрак. Поднимайтесь выше или забирайте выигрыш.|Every floor has three doors, and a ghost waits behind one. Climb higher or cash out.|Әр қабатта үш есік бар, біреуінің артында елес күтеді. Жоғары көтеріліңіз немесе ұтысты алыңыз.|На кожным паверсе трое дзвярэй, за аднымі чакае прывід. Падымайцеся вышэй або забірайце выйгрыш.
+Календар бонусів|Календарь бонусов|Bonus calendar|Бонустар күнтізбесі|Каляндар бонусаў
+бонусів|бонусов|of bonuses|бонустар|бонусаў
+Лише у VIP-пасі|Только в VIP-пассе|VIP Pass only|Тек VIP-пассте|Толькі ў VIP-пасе
+Ексклюзиви VIP-паса|Эксклюзивы VIP-пасса|VIP Pass exclusives|VIP-пасс эксклюзивтері|Эксклюзівы VIP-паса
+Ексклюзив|Эксклюзив|Exclusive|Эксклюзив|Эксклюзіў
+Кейс|Кейс|Case|Кейс|Кейс
+Друга доріжка на 50 рівнів: на кожному подарунок або кейс. Кейсів|Вторая дорожка на 50 уровней: на каждом подарок или кейс. Кейсов|A second track with 50 levels, a gift or a case on each. Cases|50 деңгейлік екінші жол: әр деңгейде сыйлық немесе кейс. Кейстер|Другая дарожка на 50 узроўняў: на кожным падарунак або кейс. Кейсаў
+Пʼять ексклюзивних Дропі не випадають у жодному кейсі.|Пять эксклюзивных Дропи не выпадают ни в одном кейсе.|Five exclusive Dropi never drop from any case.|Бес эксклюзивті Дропи ешбір кейстен түспейді.|Пяць эксклюзіўных Дропі не выпадаюць ні ў адным кейсе.
+Бонусний кейс|Бонусный кейс|Bonus case|Бонус кейс|Бонусны кейс
+За програш від 1 000 зірок|За проигрыш от 1 000 звёзд|For a loss of 1,000 stars or more|1 000 жұлдыздан асқан ұтылыс үшін|За пройгрыш ад 1 000 зорак
+Пізніше|Позже|Later|Кейінірек|Пазней
+Дропі-пас|Дропи-пасс|Dropi Pass|Дропи-пасс|Дропі-пас
+До оновлення|До обновления|Resets in|Жаңаруға дейін|Да абнаўлення
+очок|очков|points|ұпай|ачкоў
+Пас пройдено|Пасс пройден|Pass completed|Пасс аяқталды|Пас пройдзены
+Рівень|Уровень|Level|Деңгей|Узровень
+VIP-пас активний|VIP-пасс активен|VIP pass is active|VIP-пасс белсенді|VIP-пас актыўны
+до кінця місяця|до конца месяца|until month end|ай соңына дейін|да канца месяца
+VIP-пас активовано|VIP-пасс активирован|VIP pass activated|VIP-пасс іске қосылды|VIP-пас актываваны
+VIP-пас|VIP-пасс|VIP Pass|VIP-пасс|VIP-пас
+Нагород на|Наград на|Rewards worth|Сыйлықтар құны|Узнагарод на
+Завдання дня|Задания дня|Daily tasks|Күн тапсырмалары|Заданні дня
+За день можна пройти не більше 2 рівнів|За день можно пройти не больше 2 уровней|You can clear at most 2 levels a day|Күніне ең көбі 2 деңгей өтуге болады|За дзень можна прайсці не больш за 2 ўзроўні
+Нагороди|Награды|Rewards|Сыйлықтар|Узнагароды
+Забрати все|Забрать всё|Collect all|Бәрін алу|Забраць усё
+Зайти в гру|Зайти в игру|Open the game|Ойынға кіру|Зайсці ў гульню
+Відкрити Подарунок дня|Открыть Подарок дня|Open the Daily Gift|Күн сыйлығын ашу|Адкрыць Падарунак дня
+Запросити друга|Пригласить друга|Invite a friend|Дос шақыру|Запрасіць сябра
+Зіграти 3 рази в Ракету|Сыграть 3 раза в Ракету|Play Rocket 3 times|Зымыранды 3 рет ойнау|Згуляць 3 разы ў Ракету
+Зробити 2 апгрейди|Сделать 2 апгрейда|Do 2 upgrades|2 апгрейд жасау|Зрабіць 2 апгрэйды
+Зіграти 2 рази в Міни|Сыграть 2 раза в Мины|Play Mines twice|Миналарды 2 рет ойнау|Згуляць 2 разы ў Міны
+Зіграти 2 рази на Дорозі|Сыграть 2 раза на Дороге|Play Road twice|Жолды 2 рет ойнау|Згуляць 2 разы на Дарозе
+Кинути Дропі 5 разів|Бросить Дропи 5 раз|Drop Dropi 5 times|Дропиді 5 рет тастау|Кінуць Дропі 5 разоў
+Викликати Шторм 3 рази|Вызвать Шторм 3 раза|Call the Storm 3 times|Дауылды 3 рет шақыру|Выклікаць Шторм 3 разы
+Зіграти 2 рази в Блекджек|Сыграть 2 раза в Блэкджек|Play Blackjack twice|Блэкджекті 2 рет ойнау|Згуляць 2 разы ў Блэкджэк
+Зайти 2 рази в Особняк|Зайти 2 раза в Особняк|Enter the Mansion twice|Сарайға 2 рет кіру|Зайсці 2 разы ў Асабняк
+Відправити 2 рейси|Отправить 2 рейса|Send 2 flights|2 рейс жіберу|Адправіць 2 рэйсы
+Через|Через|In|Қалды:|Праз
+За друга|За друга|For a friend|Дос үшін|За сябра
+Безкоштовних відкриттів|Бесплатных открытий|Free openings|Тегін ашулар|Бясплатных адкрыццяў
+Один кейс за кожного запрошеного друга|Один кейс за каждого приглашённого друга|One case for every friend you invite|Әр шақырылған дос үшін бір кейс|Адзін кейс за кожнага запрошанага сябра
+Запрошуйте друзів|Приглашайте друзей|Invite friends|Достарды шақырыңыз|Запрашайце сяброў
+Кейс Дропі за кожного і 3 % від поповнень|Кейс Дропи за каждого и 3 % от пополнений|A Dropi Case for each, plus 3% of their top-ups|Әрқайсысы үшін Дропи кейсі және толтырудан 3 %|Кейс Дропі за кожнага і 3 % ад папаўненняў
+Копіювати|Копировать|Copy|Көшіру|Капіяваць
+Друзів|Друзей|Friends|Достар|Сяброў
+Поповнили|Пополнили|Topped up|Толтырды|Папоўнілі
+Ваш дохід|Ваш доход|You earned|Табысыңыз|Ваш даход
+Ліміт на сьогодні: 2 рівні|Лимит на сегодня: 2 уровня|Today's limit: 2 levels|Бүгінгі шек: 2 деңгей|Ліміт на сёння: 2 ўзроўні
+Новий рівень|Новый уровень|New level|Жаңа деңгей|Новы ўзровень
+Спершу дійдіть до рівня|Сначала дойдите до уровня|First reach level|Алдымен мына деңгейге жетіңіз:|Спачатку дайдзіце да ўзроўню
+Отримано безкоштовний кейс|Получен бесплатный кейс|Free case received|Тегін кейс алынды|Атрыманы бясплатны кейс
+Подарунок в інвентарі|Подарок в инвентаре|Gift added to inventory|Сыйлық инвентарьда|Падарунак у інвентары
+Отримано нагород|Получено наград|Rewards collected|Алынған сыйлықтар|Атрымана ўзнагарод
+Друга доріжка нагород на 50 рівнів: подарунки, зірки та 5 безкоштовних кейсів. Разом на|Вторая дорожка наград на 50 уровней: подарки, звёзды и 5 бесплатных кейсов. Всего на|A second reward track with 50 levels: gifts, stars and 5 free cases. Total value|50 деңгейлік екінші сыйлық жолы: сыйлықтар, жұлдыздар және 5 тегін кейс. Жалпы құны|Другая дарожка ўзнагарод на 50 узроўняў: падарункі, зоркі і 5 бясплатных кейсаў. Разам на
+Діє до кінця місяця. Пройдені рівні відкриються одразу.|Действует до конца месяца. Пройденные уровни откроются сразу.|Valid until the end of the month. Levels you have cleared unlock right away.|Ай соңына дейін жарамды. Өткен деңгейлер бірден ашылады.|Дзейнічае да канца месяца. Пройдзеныя ўзроўні адкрыюцца адразу.
+Купити за|Купить за|Buy for|Сатып алу:|Купіць за
+приєднується: +1 Кейс Дропі|присоединяется: +1 Кейс Дропи|joins: +1 Dropi Case|қосылды: +1 Дропи кейсі|далучаецца: +1 Кейс Дропі
+Посилання скопійовано|Ссылка скопирована|Link copied|Сілтеме көшірілді|Спасылка скапіявана
+Не вдалося скопіювати|Не удалось скопировать|Could not copy|Көшіру мүмкін болмады|Не атрымалася скапіяваць
+Партнерська програма|Партнёрская программа|Partner programme|Серіктестік бағдарлама|Партнёрская праграма
+Скоро тут зʼявляться умови.|Скоро здесь появятся условия.|The terms will appear here soon.|Шарттар жақында осында шығады.|Хутка тут з'явяцца ўмовы.
+Скоро|Скоро|Soon|Жақында|Хутка
+Виплати за відео з нашим банером|Выплаты за видео с нашим баннером|Payouts for videos with our banner|Біздің баннері бар видео үшін төлемдер|Выплаты за відэа з нашым банерам
+Реферальна програма|Реферальная программа|Referral programme|Реферал бағдарламасы|Рэферальная праграма
+Ця спроба гарантована|Эта попытка гарантирована|This try is guaranteed|Бұл әрекетке кепілдік бар|Гэтая спроба гарантаваная
+Новачкам: 5-та спроба гарантована|Новичкам: 5-я попытка гарантирована|New players: 5th try is guaranteed|Жаңа ойыншыға: 5-ші әрекетке кепілдік|Навічкам: 5-я спроба гарантаваная
+при шансі від 10 %|при шансе от 10 %|with a chance of 10% or more|мүмкіндік 10 %-дан болса|пры шанцы ад 10 %
+Пас|Пасс|Pass|Пасс|Пас
+Ракета|Дропи на ракете|Dropi on a rocket|Зымырандағы Дропи|Дропі на ракеце
+Дропі|Дропи|Dropi|Дропи|Дропі
+Клітинка|Клетка|Cell|Ұяшық|Клетка
+Правила|Правила|Rules|Ережелер|Правілы
+Слот|Слот|Slot|Ұя|Слот
+Швидка прокрутка|Быстрая прокрутка|Fast spin|Жылдам айналдыру|Хуткая пракрутка
+Пошук|Поиск|Search|Іздеу|Пошук
+Звук|Звук|Sound|Дыбыс|Гук
+Спершу дорогі|Сначала дорогие|Priciest first|Алдымен қымбаттары|Спачатку дарагія
+Назва кейса|Название кейса|Case name|Кейс атауы|Назва кейса
++500 зірок за друга|+500 звёзд за друга|+500 stars per friend|Әр дос үшін +500 жұлдыз|+500 зорак за сябра
+1 із|1 из|1 of|1 /|1 з
+3 бомби|3 бомбы|3 bombs|3 бомба|3 бомбы
+7 зимових кейсів|7 зимних кейсов|7 winter cases|7 қысқы кейс|7 зімовых кейсаў
+VIP-клуб|VIP-клуб|VIP club|VIP-клуб|VIP-клуб
+Двері|Дверь|Door|Есік|Дзверы
+Налаштування|Настройки|Settings|Баптаулар|Налады
+Закрити|Закрыть|Close|Жабу|Закрыць
+На головну|На главную|Home|Басты бет|На галоўную
+Профіль|Профиль|Profile|Профиль|Профіль
+Літак|Самолёт|Plane|Ұшақ|Самалёт
+Ставка|Ставка|Bet|Ставка|Стаўка
+Промокод|Промокод|Promo code|Промокод|Промакод
+Алхімік|Алхимик|Alchemist|Алхимик|Алхімік
+Східна ніч|Восточная ночь|Eastern Night|Шығыс түні|Усходняя ноч
+Болото|Болото|Swamp|Батпақ|Балота
+Подарунок дня|Подарок дня|Daily Gift|Күн сыйлығы|Падарунак дня
+Лігво дракона|Логово дракона|Dragon's Lair|Айдаһар ұясы|Логава дракона
+Квіти|Цветы|Flowers|Гүлдер|Кветкі
+Фрукти|Фрукты|Fruits|Жемістер|Садавіна
+Геловін|Хэллоуин|Halloween|Хэллоуин|Хэлоўін
+Геймер|Геймер|Gamer|Геймер|Геймер
+Ялинкові іграшки|Ёлочные игрушки|Tree Toys|Шырша ойыншықтары|Ёлачныя цацкі
+Кафе|Кафе|Café|Кафе|Кафэ
+Клавіші|Клавиши|Keycaps|Пернелер|Клавішы
+Кондитерська|Кондитерская|Pastry Shop|Кондитерлік|Кандытарская
+Крижана корона|Ледяная корона|Ice Crown|Мұз тәж|Ледзяная карона
+Космос|Космос|Space|Ғарыш|Космас
+Мурчики|Мурчики|Purr Cats|Мысықтар|Мурчыкі
+Легенди|Легенды|Legends|Аңыздар|Легенды
+Чарівний ліс|Волшебный лес|Magic Forest|Сиқырлы орман|Чароўны лес
+Для закоханих|Для влюблённых|For Lovers|Ғашықтарға|Для закаханых
+Мікс Дропі|Микс Дропи|Dropi Mix|Дропи миксі|Мікс Дропі
+Мода|Мода|Fashion|Сән|Мода
+Мороз|Мороз|Frost|Аяз|Мароз
+Маски|Маски|Masks|Маскалар|Маскі
+Кейс Дропі|Кейс Дропи|Dropi Case|Дропи кейсі|Кейс Дропі
+Пряники|Пряники|Gingerbread|Пряниктер|Пернікі
+Каблучки|Кольца|Rings|Сақиналар|Пярсцёнкі
+Рубіновий|Рубиновый|Ruby|Лағыл|Рубінавы
+Санта|Санта|Santa|Аяз ата|Санта
+Сніжок|Снежок|Snowball|Қар добы|Сняжок
+Сніговики|Снеговики|Snowmen|Аққалалар|Снегавікі
+Солодощі|Сладости|Sweets|Тәттілер|Прысмакі
+Зоопарк|Зоопарк|Zoo|Хайуанаттар бағы|Заапарк
+Безкоштовні|Бесплатные|Free|Тегін|Бясплатныя
+Новий рік|Новый год|New Year|Жаңа жыл|Новы год
+Солодке|Сладкое|Sweet|Тәтті|Салодкае
+Ігри|Игры|Games|Ойындар|Гульні
+Тварини|Животные|Animals|Жануарлар|Жывёлы
+Містика|Мистика|Mystic|Мистика|Містыка
+Любов|Любовь|Love|Махаббат|Каханне
+Преміум|Премиум|Premium|Премиум|Прэміум
+Ігор зіграно|Игр сыграно|Games played|Ойналған ойын|Гульняў згуляна
+Інвентар порожній|Инвентарь пуст|Inventory is empty|Инвентарь бос|Інвентар пусты
+Інвентар|Инвентарь|Inventory|Инвентарь|Інвентар
+Автовиведення на множнику (0 вимикає)|Автовывод на множителе (0 отключает)|Auto cash-out at multiplier (0 is off)|Көбейткіште автошығару (0 өшіреді)|Аўтавывад на множніку (0 выключае)
+Активувати|Активировать|Activate|Іске қосу|Актываваць
+Альбом|Альбом|Album|Альбом|Альбом
+Апгрейд|Апгрейд|Upgrade|Апгрейд|Апгрэйд
+Арена|Арена|Arena|Арена|Арэна
+Баланс поповнено|Баланс пополнен|Balance topped up|Баланс толтырылды|Баланс папоўнены
+Баланс, подарунки й альбом буде скинуто.|Баланс, подарки и альбом будут сброшены.|Your balance, gifts and album will be reset.|Баланс, сыйлықтар және альбом тазартылады.|Баланс, падарункі і альбом будуць скінуты.
+Баланс|Баланс|Balance|Баланс|Баланс
+Банк|Банк|Pot|Банк|Банк
+банк|банк|pot|банк|банк
+Безкоштовно|Бесплатно|Free|Тегін|Бясплатна
+Блекджек|Блэкджек|Blackjack|Блэкджек|Блэкджэк
+Бонус ще копиться|Бонус ещё копится|Bonus is still growing|Бонус әлі жиналуда|Бонус яшчэ збіраецца
+Бонуси за поповнення|Бонусы за пополнение|Top-up bonuses|Толтыру бонустары|Бонусы за папаўненне
+Бонуси|Бонусы|Bonuses|Бонустар|Бонусы
+В апгрейд|В апгрейд|Upgrade it|Апгрейдке|У апгрэйд
+Вам випав подарунок|Вам выпал подарок|You got a gift|Сізге сыйлық түсті|Вам выпаў падарунак
+Ваш подарунок|Ваш подарок|Your gift|Сіздің сыйлық|Ваш падарунак
+Ваш хід|Ваш ход|Your turn|Сіздің кезек|Ваш ход
+Ваша ставка|Ваша ставка|Your bet|Сіздің ставка|Ваша стаўка
+Ваші бонуси|Ваши бонусы|Your bonuses|Сіздің бонустар|Вашы бонусы
+Ваші подарунки|Ваши подарки|Your gifts|Сіздің сыйлықтар|Вашы падарункі
+Введіть ставку|Введите ставку|Enter a bet|Ставканы енгізіңіз|Увядзіце стаўку
+Введіть суму|Введите сумму|Enter an amount|Соманы енгізіңіз|Увядзіце суму
+Взяти участь|Участвовать|Join|Қатысу|Удзельнічаць
+Ви берете участь|Вы участвуете|You are in|Сіз қатысып жатырсыз|Вы ўдзельнічаеце
+Ви виграли|Вы выиграли|You won|Сіз жеңдіңіз|Вы выйгралі
+Ви|Вы|You|Сіз|Вы
+Виграш платить 2 ставки, блекджек (A та 10 одразу) 2,2. За рівних очок перемагає дилер.|Выигрыш платит 2 ставки, блэкджек (A и 10 сразу) 2,2. При равных очках побеждает дилер.|A win pays 2 bets, a blackjack (A and a 10 right away) pays 2.2. The dealer wins ties.|Ұтыс 2 ставка төлейді, блэкджек (бірден A мен 10) 2,2. Ұпай тең болса, дилер жеңеді.|Выйгрыш плаціць 2 стаўкі, блэкджэк (A і 10 адразу) 2,2. Пры роўных ачках перамагае дылер.
+Виграшів|Выигрышей|Wins|Ұтыстар|Выйгрышаў
+Викликати Шторм|Вызвать Шторм|Call the Storm|Дауыл шақыру|Выклікаць Шторм
+Вимкнено|Выключен|Off|Өшірулі|Выключаны
+Увімкнено|Включён|On|Қосулы|Уключаны
+Випадає 30 кристалів. Якщо однакових 10 або більше, це виграш. Блискавка може помножити його до ×100.|Выпадает 30 кристаллов. Если одинаковых 10 или больше, это выигрыш. Молния может умножить его до ×100.|30 crystals drop. 10 or more of a kind is a win. Lightning can multiply it by up to ×100.|30 кристалл түседі. Бірдейі 10 немесе одан көп болса, бұл ұтыс. Найзағай оны ×100-ге дейін көбейте алады.|Выпадае 30 крышталяў. Калі аднолькавых 10 ці больш, гэта выйгрыш. Маланка можа памножыць яго да ×100.
+Вперед|Вперёд|Go|Алға|Наперад
+Від 1 до 1 000 000|От 1 до 1 000 000|From 1 to 1,000,000|1-ден 1 000 000-ға дейін|Ад 1 да 1 000 000
+Від 2 до 10 — за номіналом. J, Q, K — по 10. A — 11 або 1.|От 2 до 10 — по номиналу. J, Q, K — по 10. A — 11 или 1.|2 to 10 count at face value. J, Q, K are 10 each. A is 11 or 1.|2-ден 10-ға дейін өз құны бойынша. J, Q, K — 10-нан. A — 11 немесе 1.|Ад 2 да 10 — па намінале. J, Q, K — па 10. A — 11 або 1.
+Відкривайте клітинки з кристалами й не натрапте на бомбу. З кожною клітинкою множник росте. Забрати виграш можна будь-коли.|Открывайте клетки с кристаллами и не наткнитесь на бомбу. С каждой клеткой множитель растёт. Забрать выигрыш можно в любой момент.|Open cells with crystals and avoid the bombs. Each cell raises the multiplier. Cash out at any time.|Кристалы бар ұяшықтарды ашып, бомбаға түспеңіз. Әр ұяшықпен көбейткіш өседі. Ұтысты кез келген уақытта алуға болады.|Адкрывайце клеткі з крышталямі і не натрапце на бомбу. З кожнай клеткай множнік расце. Забраць выйгрыш можна ў любы момант.
+Відкрити 3 кейси|Открыть 3 кейса|Open 3 cases|3 кейс ашу|Адкрыць 3 кейсы
+Відкрити безкоштовно|Открыть бесплатно|Open for free|Тегін ашу|Адкрыць бясплатна
+Відкрити за|Открыть за|Open for|Ашу:|Адкрыць за
+Відкрити|Открыть|Open|Ашу|Адкрыць
+Відкрито|Открыто|Unlocked|Ашық|Адкрыта
+Готово|Готово|Done|Дайын|Гатова
+Гравець|Игрок|Player|Ойыншы|Гулец
+Гравців|Игроков|Players|Ойыншылар|Гульцоў
+ЗИМОВИЙ|ЗИМНИЙ|WINTER|ҚЫСҚЫ|ЗІМОВЫ
+ДРОПІ|ДРОПИ|DROPI|ДРОПИ|ДРОПІ
+ДРОП|ДРОП|DROP|ДРОП|ДРОП
+Далі|Дальше|Next|Келесі|Далей
+Дилер виграв|Дилер выиграл|Dealer wins|Дилер жеңді|Дылер выйграў
+Дилер|Дилер|Dealer|Дилер|Дылер
+До кейсів|К кейсам|To cases|Кейстерге|Да кейсаў
+Дорога|Дорога|Road|Жол|Дарога
+Досить|Хватит|Stand|Жетеді|Хопіць
+Дропі не встиг. Ставка згоріла|Дропи не успел. Ставка сгорела|Dropi didn't make it. Bet lost|Дропи үлгермеді. Ставка күйді|Дропі не паспеў. Стаўка згарэла
+Куля падає крізь кілочки. Множник комірки, куди вона впаде, множиться на ставку.|Дропи падает сквозь колышки. Множитель ячейки, куда он упадёт, умножается на ставку.|Dropi falls through the pegs. Your bet is multiplied by the slot he lands in.|Дропи қазықшалар арасымен құлайды. Ол түскен ұяшықтың көбейткіші ставкаға көбейтіледі.|Дропі падае скрозь калочкі. Множнік ячэйкі, куды ён упадзе, памнажаецца на стаўку.
+Друг приєднався: +500 зірок|Друг присоединился: +500 звёзд|A friend joined: +500 stars|Дос қосылды: +500 жұлдыз|Сябар далучыўся: +500 зорак
+Друзі|Друзья|Friends|Достар|Сябры
+Епічний|Эпический|Epic|Эпикалық|Эпічны
+Забрати|Забрать|Collect|Алу|Забраць
+Завдання|Задания|Tasks|Тапсырмалар|Заданні
+Завтра знову|Завтра снова|Again tomorrow|Ертең қайта|Заўтра зноў
+Завтра|Завтра|Tomorrow|Ертең|Заўтра
+Зайти на арену|Зайти на арену|Enter the arena|Аренаға кіру|Зайсці на арэну
+Залишити в інвентарі|Оставить в инвентаре|Keep in inventory|Инвентарьда қалдыру|Пакінуць у інвентары
+Запросити|Пригласить|Invite|Шақыру|Запрасіць
+Зараз|Сейчас|Now|Қазір|Зараз
+Зачекайте, гра триває|Подождите, игра идёт|Please wait, a game is running|Күте тұрыңыз, ойын жүріп жатыр|Пачакайце, гульня ідзе
+Незвичайний|Необычный|Uncommon|Ерекше|Незвычайны
+Звичайний|Обычный|Common|Қарапайым|Звычайны
+Злетіти|Взлететь|Take off|Ұшу|Узляцець
+Злити на|Слить на|Merge for|Біріктіру:|Зліць на
+Злити|Слить|Merge|Біріктіру|Зліць
+Злиття|Слияние|Merge|Біріктіру|Зліццё
+Золотий|Золотой|Golden|Алтын|Залаты
+Зробити ставку|Сделать ставку|Place a bet|Ставка жасау|Зрабіць стаўку
+Зробіть ставку|Сделайте ставку|Place your bet|Ставка жасаңыз|Зрабіце стаўку
+Зрозуміло|Понятно|Got it|Түсінікті|Зразумела
+Зібрати кристали в Мінах|Собрать кристаллы в Минах|Collect crystals in Mines|Миналарда кристалл жинау|Сабраць крышталі ў Мінах
+Зіграти в Ракету|Сыграть в Ракету|Play Rocket|Зымыран ойнау|Згуляць у Ракету
+Зірки приносять 2,5 % на добу. Забрати їх можна будь-коли.|Звёзды приносят 2,5 % в сутки. Забрать их можно в любой момент.|Stars earn 2.5% a day. Take them back at any time.|Жұлдыздар тәулігіне 2,5 % әкеледі. Кез келген уақытта алуға болады.|Зоркі прыносяць 2,5 % у суткі. Забраць іх можна ў любы момант.
+КВЕСТ|КВЕСТ|QUEST|КВЕСТ|КВЭСТ
+Календар Дропі|Календарь Дропи|Dropi Calendar|Дропи күнтізбесі|Каляндар Дропі
+Календар|Календарь|Calendar|Күнтізбе|Каляндар
+Кейс із Golden Dropi|Кейс с Golden Dropi|Case with Golden Dropi|Golden Dropi бар кейс|Кейс з Golden Dropi
+Кейси|Кейсы|Cases|Кейстер|Кейсы
+Кешбек|Кэшбек|Cashback|Кэшбек|Кэшбэк
+Кинути Дропі в Plinko|Бросить Дропи в Plinko|Drop Dropi in Plinko|Plinko-да Дропиді тастау|Кінуць Дропі ў Plinko
+Кинути Дропі|Бросить Дропи|Drop Dropi|Дропиді тастау|Кінуць Дропі
+Киньте в циліндр від 2 до 5 своїх подарунків. З нього вилетить один із двох показаних. Шанси видно до старту.|Бросьте в цилиндр от 2 до 5 своих подарков. Из него вылетит один из двух показанных. Шансы видны до старта.|Put 2 to 5 of your gifts in the hat. One of the two shown gifts pops out. You see the odds before you start.|Қалпаққа 2-ден 5-ке дейін сыйлық салыңыз. Одан көрсетілген екеудің бірі шығады. Мүмкіндіктер алдын ала көрінеді.|Кіньце ў цыліндр ад 2 да 5 сваіх падарункаў. З яго вылеціць адзін з двух паказаных. Шанцы відаць да старту.
+Копиться|Копится|Growing|Жиналуда|Збіраецца
+Крутимо…|Крутим…|Spinning…|Айналуда…|Круцім…
+Крутити|Крутить|Spin|Айналдыру|Круціць
+Легендарний|Легендарный|Legendary|Аңыздық|Легендарны
+Літак збирає множники й ловить бурі, які ділять виграш навпіл. Якщо долетить до смуги, приз ваш.|Самолёт собирает множители и ловит бури, которые делят выигрыш пополам. Если долетит до полосы, приз ваш.|The plane collects multipliers and hits storms that halve the prize. If it reaches the runway, the prize is yours.|Ұшақ көбейткіштер жинайды, ал дауыл ұтысты екіге бөледі. Жолаққа жетсе, жүлде сіздікі.|Самалёт збірае множнікі і ловіць буры, якія дзеляць выйгрыш напалам. Калі даляціць да паласы, прыз ваш.
+Літак не дотягнув до смуги|Самолёт не дотянул до полосы|The plane missed the runway|Ұшақ жолаққа жетпеді|Самалёт не дацягнуў да паласы
+МАКС|МАКС|MAX|МАКС|МАКС
+Мета: набрати більше очок, ніж дилер, але не більше 21.|Цель: набрать больше очков, чем дилер, но не больше 21.|Goal: score more points than the dealer, but no more than 21.|Мақсат: дилерден көп, бірақ 21-ден асырмай ұпай жинау.|Мэта: набраць больш ачкоў, чым дылер, але не больш за 21.
+Мова|Язык|Language|Тіл|Мова
+Моя статистика|Моя статистика|My stats|Менің статистикам|Мая статыстыка
+Міни|Мины|Mines|Миналар|Міны
+На кожному поверсі троє дверей, за одними чекає привид. Підіймайтеся вище або забирайте виграш.|На каждом этаже три двери, за одной сидит злая тыква. Поднимайтесь выше или забирайте выигрыш.|Every floor has three doors, and an angry pumpkin hides behind one. Climb higher or cash out.|Әр қабатта үш есік бар, біреуінің артында ашулы асқабақ отыр. Жоғары көтеріліңіз немесе ұтысты алыңыз.|На кожным паверсе трое дзвярэй, за аднымі сядзіць злы гарбуз. Падымайцеся вышэй або забірайце выйгрыш.
+Нагороди за завдання|Награды за задания|Rewards for tasks|Тапсырма сыйлықтары|Узнагароды за заданні
+Найвищий рівень|Высший уровень|Top level|Ең жоғары деңгей|Найвышэйшы ўзровень
+Найкращий виграш|Лучший выигрыш|Best win|Ең үздік ұтыс|Найлепшы выйгрыш
+Не більше пʼяти|Не больше пяти|Five at most|Бестен артық емес|Не больш за пяць
+Не вийшло|Не вышло|No luck|Болмады|Не выйшла
+Не вистачає зірок|Не хватает звёзд|Not enough stars|Жұлдыз жетпейді|Не хапае зорак
+Новачок|Новичок|Rookie|Жаңадан келген|Навічок
+Новорічні бонуси|Новогодние бонусы|New Year bonuses|Жаңа жылдық бонустар|Навагоднія бонусы
+Оберіть від 2 до 5 подарунків|Выберите от 2 до 5 подарков|Pick 2 to 5 gifts|2-ден 5-ке дейін сыйлық таңдаңыз|Выберыце ад 2 да 5 падарункаў
+Оберіть двері|Выберите дверь|Pick a door|Есік таңдаңыз|Выберыце дзверы
+Оберіть клітинку|Выберите клетку|Pick a cell|Ұяшық таңдаңыз|Выберыце клетку
+Оберіть подарунок з інвентаря|Выберите подарок из инвентаря|Pick a gift from your inventory|Инвентарьдан сыйлық таңдаңыз|Выберыце падарунак з інвентара
+Оберіть ставку і ціль|Выберите ставку и цель|Pick a bet and a target|Ставка мен мақсатты таңдаңыз|Выберыце стаўку і мэту
+Оберіть ціль|Выберите цель|Pick a target|Мақсат таңдаңыз|Выберыце мэту
+Оборот|Оборот|Turnover|Айналым|Абарот
+Обрати|Выбрать|Choose|Таңдау|Выбраць
+Особняк|Особняк|Mansion|Сарай|Асабняк
+Отримано|Получено|Received|Алынды|Атрымана
+Перебір|Перебор|Bust|Асып кетті|Перабор
+Перейти дорогу|Перейти дорогу|Cross the road|Жолдан өту|Перайсці дарогу
+Площа вашої зони залежить від ставки. Монета котиться полем, і чия зона під нею зупиниться, той забирає банк.|Площадь вашей зоны зависит от ставки. Монета катится по полю, и в чьей зоне она остановится, тот забирает банк.|The size of your zone depends on your bet. A coin rolls across the field, and the zone where it stops takes the pot.|Аймағыңыздың көлемі ставкаға байланысты. Тиын алаңда домалап, кімнің аймағында тоқтаса, сол банкті алады.|Плошча вашай зоны залежыць ад стаўкі. Манета коціцца па полі, і ў чыёй зоне яна спыніцца, той забірае банк.
+Повернулося|Вернулось|Returned|Қайтты|Вярнулася
+Подарунком|Подарком|Gift|Сыйлықпен|Падарункам
+Подарунки|Подарки|Gifts|Сыйлықтар|Падарункі
+Подарунок|Подарок|Gift|Сыйлық|Падарунак
+Поки порожньо. Відкрийте кейс, і подарунок зʼявиться тут.|Пока пусто. Откройте кейс, и подарок появится здесь.|Nothing here yet. Open a case and your gift will show up.|Әзірге бос. Кейс ашыңыз, сыйлық осында пайда болады.|Пакуль пуста. Адкрыйце кейс, і падарунак з'явіцца тут.
+Покласти 1 000|Положить 1 000|Deposit 1,000|1 000 салу|Пакласці 1 000
+Покращити|Улучшить|Upgrade|Жақсарту|Палепшыць
+Очікуємо оплату…|Ожидаем оплату…|Waiting for payment…|Төлем күтілуде…|Чакаем аплату…
+Оплату скасовано|Оплата отменена|Payment cancelled|Төлем тоқтатылды|Аплата скасавана
+Оплата не пройшла|Оплата не прошла|Payment failed|Төлем өтпеді|Аплата не прайшла
+Оплату ще не налаштовано|Оплата ещё не настроена|Payments are not set up yet|Төлем әлі бапталмаған|Аплата яшчэ не наладжана
+Не вдалося почати оплату. Спробуйте ще раз|Не удалось начать оплату. Попробуйте ещё раз|Could not start the payment. Please try again|Төлемді бастау мүмкін болмады. Қайталап көріңіз|Не атрымалася пачаць аплату. Паспрабуйце яшчэ раз
+Платіж обробляється. Зірки зʼявляться автоматично|Платёж обрабатывается. Звёзды появятся автоматически|Payment is processing. Stars will appear automatically|Төлем өңделуде. Жұлдыздар автоматты түрде түседі|Плацеж апрацоўваецца. Зоркі з'явяцца аўтаматычна
+Платіж надіслано, чекаємо підтвердження мережі|Платёж отправлен, ждём подтверждения сети|Payment sent, waiting for network confirmation|Төлем жіберілді, желі растауын күтудеміз|Плацеж адпраўлены, чакаем пацвярджэння сеткі
+Гаманець підключено|Кошелёк подключён|Wallet connected|Әмиян қосылды|Кашалёк падключаны
+Гаманець не підключено|Кошелёк не подключён|Wallet not connected|Әмиян қосылмады|Кашалёк не падключаны
+Відкрийте гру в Telegram|Откройте игру в Telegram|Open the game in Telegram|Ойынды Telegram-да ашыңыз|Адкрыйце гульню ў Telegram
+Зірки віртуальні, гроші не списуються|Звёзды виртуальные, деньги не списываются|Stars are virtual, no money is charged|Жұлдыздар виртуалды, ақша алынбайды|Зоркі віртуальныя, грошы не спісваюцца
+ID гравця|ID игрока|Player ID|Ойыншы ID|ID гульца
+Баланс оновлено|Баланс обновлён|Balance updated|Баланс жаңартылды|Баланс абноўлены
+Вам подарунок|Вам подарок|A gift for you|Сізге сыйлық|Вам падарунак
+Немає звʼязку з сервером|Нет связи с сервером|No connection to the server|Сервермен байланыс жоқ|Няма сувязі з серверам
+Оновіть Telegram|Обновите Telegram|Update Telegram|Telegram-ды жаңартыңыз|Абнавіце Telegram
+Поповнити баланс|Пополнить баланс|Top up balance|Балансты толтыру|Папоўніць баланс
+Поповнити|Пополнить|Top up|Толтыру|Папоўніць
+Поставити|Поставить|Place bet|Ставка қою|Паставіць
+Почати гру|Начать игру|Start game|Ойынды бастау|Пачаць гульню
+Почати спочатку|Начать сначала|Start over|Басынан бастау|Пачаць спачатку
+Продати все|Продать всё|Sell all|Барлығын сату|Прадаць усё
+Продати за|Продать за|Sell for|Сату:|Прадаць за
+Продати|Продать|Sell|Сату|Прадаць
+Промокод уже використано|Промокод уже использован|Promo code already used|Промокод қолданылған|Промакод ужо выкарыстаны
+Проста порада: маєте 11 або менше — беріть карту, маєте 17 або більше — зупиняйтеся.|Простой совет: 11 или меньше — берите карту, 17 или больше — останавливайтесь.|Simple tip: with 11 or less take a card, with 17 or more stop.|Қарапайым кеңес: 11 не одан аз болса — карта алыңыз, 17 не одан көп болса — тоқтаңыз.|Простая парада: 11 ці менш — бярыце карту, 17 ці больш — спыняйцеся.
+Підійдіть ближче до 21, ніж дилер|Подойдите ближе к 21, чем дилер|Get closer to 21 than the dealer|21-ге дилерден жақынырақ келіңіз|Падыдзіце бліжэй да 21, чым дылер
+Ракета|Ракета|Rocket|Зымыран|Ракета
+Рейкбек|Рейкбек|Rakeback|Рейкбек|Рэйкбэк
+Рейс|Рейс|Flight|Рейс|Рэйс
+Роздати|Раздать|Deal|Тарату|Раздаць
+Розіграші|Розыгрыши|Giveaways|Ұтыс ойындары|Розыгрышы
+Рідкісний|Редкий|Rare|Сирек|Рэдкі
+Рідкість|Редкость|Rarity|Сиректігі|Рэдкасць
+Скинути все|Сбросить всё|Reset everything|Бәрін тазарту|Скінуць усё
+Скільки коштують карти.|Сколько стоят карты.|What cards are worth.|Карталардың құны.|Колькі каштуюць карты.
+Спершу завершіть гру|Сначала завершите игру|Finish the game first|Алдымен ойынды аяқтаңыз|Спачатку завяршыце гульню
+Спершу оберіть ставку|Сначала выберите ставку|Choose a bet first|Алдымен ставканы таңдаңыз|Спачатку выберыце стаўку
+Спробувати Апгрейд|Попробовать Апгрейд|Try Upgrade|Апгрейдті байқап көру|Паспрабаваць Апгрэйд
+Ставка в Ракеті|Ставка в Ракете|Rocket bet|Зымырандағы ставка|Стаўка ў Ракеце
+Ставка втрачена. Спробуйте ще раз.|Ставка потеряна. Попробуйте ещё раз.|Bet lost. Try again.|Ставка жоғалды. Қайта байқап көріңіз.|Стаўка страчана. Паспрабуйце яшчэ раз.
+Ставка на наступний раунд|Ставка на следующий раунд|Bet on next round|Келесі раундқа ставка|Стаўка на наступны раунд
+Ставку прийнято, чекаємо на старт|Ставка принята, ждём старта|Bet placed, waiting for launch|Ставка қабылданды, бастауды күтеміз|Стаўка прынята, чакаем старту
+Стейкінг|Стейкинг|Staking|Стейкинг|Стэйкінг
+Сума поповнення, зірок|Сумма пополнения, звёзд|Top-up amount, stars|Толтыру сомасы, жұлдыз|Сума папаўнення, зорак
+Сума, зірок|Сумма, звёзд|Amount, stars|Сома, жұлдыз|Сума, зорак
+Сьогоднішній бонус уже ваш|Сегодняшний бонус уже ваш|You already have today's bonus|Бүгінгі бонус сізде|Сённяшні бонус ужо ваш
+Такого кейса немає|Такого кейса нет|No such case|Мұндай кейс жоқ|Такога кейса няма
+Такого промокоду немає|Такого промокода нет|No such promo code|Мұндай промокод жоқ|Такога промакода няма
+Тираж|Тираж|Edition|Таралым|Тыраж
+Увійти в особняк|Войти в особняк|Enter the mansion|Сарайға кіру|Увайсці ў асабняк
+Улюблена гра|Любимая игра|Favourite game|Сүйікті ойын|Любімая гульня
+Усе|Всё|All|Бәрі|Усё
+Усі|Все|All|Барлығы|Усе
+Хочу отримати|Хочу получить|I want|Алғым келеді|Хачу атрымаць
+Хід дилера|Ход дилера|Dealer's turn|Дилер кезегі|Ход дылера
+Це вже найдорожчий подарунок|Это уже самый дорогой подарок|This is already the top gift|Бұл ең қымбат сыйлық|Гэта ўжо самы дарагі падарунак
+Цей день уже минув|Этот день уже прошёл|That day has passed|Бұл күн өтіп кетті|Гэты дзень ужо прайшоў
+Цього разу не пощастило|В этот раз не повезло|No luck this time|Бұл жолы жол болмады|Гэтым разам не пашанцавала
+Ціна|Цена|Price|Бағасы|Цана
+Чаклуємо…|Колдуем…|Casting…|Сиқырлаудамыз…|Чаруем…
+Шанс покращення|Шанс улучшения|Upgrade chance|Жақсарту мүмкіндігі|Шанец паляпшэння
+Шанс|Шанс|Chance|Мүмкіндік|Шанец
+Шторм|Шторм|Storm|Дауыл|Шторм
+Ще не час|Ещё не время|Not yet|Әлі уақыты емес|Яшчэ не час
+Ще|Ещё|Hit|Тағы|Яшчэ
+Що може випасти|Что может выпасть|What can drop|Не түсуі мүмкін|Што можа выпасці
+Щогодини|Каждый час|Every hour|Сағат сайын|Кожную гадзіну
+Щодня новий бонус|Каждый день новый бонус|A new bonus every day|Күн сайын жаңа бонус|Кожны дзень новы бонус
+Щодня|Каждый день|Every day|Күн сайын|Кожны дзень
+Щотижня|Каждую неделю|Every week|Апта сайын|Кожны тыдзень
+Як грати|Как играть|How to play|Қалай ойнау керек|Як гуляць
+Як отримати ще|Как получить ещё|How to get more|Қалай көбірек алуға болады|Як атрымаць яшчэ
+від|от|from|кемінде|ад
+год|час|h|сағ|гадз
+грають|играют|playing|ойнауда|гуляюць
+дн|дн|d|күн|дн
+хв|мин|min|мин|хв
+сек|сек|s|сек|сек
+шт|шт|pcs|дана|шт
+до 15 січня|до 15 января|until 15 January|15 қаңтарға дейін|да 15 студзеня
+за поповнення|за пополнение|for topping up|толтырғаны үшін|за папаўненне
+забирає банк|забирает банк|takes the pot|банкті алады:|забірае банк
+згоріла|сгорела|lost|күйді|згарэла
+зірок бонус|звёзд бонус|bonus stars|жұлдыз бонус|зорак бонус
+зірок на баланс|звёзд на баланс|stars added|жұлдыз балансқа|зорак на баланс
+зірок|звёзд|stars|жұлдыз|зорак
+млн|млн|M|млн|млн
+немає|нет|none|жоқ|няма
+поки немає|пока нет|none yet|әзірге жоқ|пакуль няма
+подарунків перетворяться на зірки.|подарков превратятся в звёзды.|gifts will turn into stars.|сыйлық жұлдызға айналады.|падарункаў ператворацца ў зоркі.
+прийнята|принята|placed|қабылданды|прынята
+ще|ещё|left:|тағы|яшчэ
+— взяти карту.|— взять карту.|— take a card.|— карта алу.|— узяць карту.
+— зупинитися, далі ходить дилер.|— остановиться, дальше ходит дилер.|— stop, then the dealer plays.|— тоқтау, әрі қарай дилер жүреді.|— спыніцца, далей ходзіць дылер.
+— подвоїти ставку й узяти рівно одну карту.|— удвоить ставку и взять ровно одну карту.|— double your bet and take exactly one card.|— ставканы екі еселеп, бір ғана карта алу.|— падвоіць стаўку і ўзяць роўна адну карту.
+Назад|Назад|Back|Артқа|Назад`;document.documentElement.lang=S.lang;
+const LI={uk:0,ru:1,en:2,kk:3,be:4}[S.lang]??1,LD=new Map(LX.split('\n').map(l=>{const c=l.split('|');return[c[0],c[LI]]})),LR=new RegExp('(?<![А-яҐЄІЇґєіїʼ])(?:'+[...LD.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![А-яҐЄІЇґєіїʼ])','g'),tr=x=>LI&&/[А-яЄІЇґєії]/.test(x)?x.replace(LR,k=>LD.get(k)):x,seen=new WeakMap();
+const trN=n=>{if(n.nodeType==3){if(seen.get(n)==n.data||n.parentElement?.closest('[translate=no],script'))return;const o=tr(n.data);seen.set(n,o);if(o!=n.data)n.data=o}else if(n.nodeType==1&&n.tagName!='SCRIPT'){for(const a of['alt','aria-label','placeholder'])if(n.hasAttribute(a)){const v=n.getAttribute(a),o=tr(v);if(o!=v)n.setAttribute(a,o)}n.childNodes.forEach(trN)}};
+if(LI)new MutationObserver(l=>{for(const m of l)m.type=='characterData'?trN(m.target):m.addedNodes.forEach(trN)}).observe(document.body,{childList:true,subtree:true,characterData:true});trN(document.body);
+/* ---------- live ---------- */
+const N=['Марко','Соля','Nazar','Тимко','kiwi','Лина','Орест','Vexa','Данко','Мия','Rudy','Злата','north','Лев','Юстина','bohdan'],AV=['#ff7a59','#5b74ff','#2fb58a','#c152dd','#e0a020','#e5487d'];const lucky=()=>{let i;do i=roll(pk(K.filter(k=>k.p>=60)));while(i.p<100);return i};let LV=Array.from({length:8},()=>[pk(N),lucky()]);
+const lv=()=>`<div class="t">LIVE</div>`+LV.map(([n,i])=>`<div style="--c:${i.r[2]}">${im(i)}<span>${n}<b class="num">${f(i.p)} ${s}</b></span></div>`).join(''),live=()=>`<div class="x live" id="lv">${lv()}</div>`;
+let on=1204;setInterval(()=>{LV.unshift([pk(N),lucky()]);LV.length=8;const e=$('#lv');if(e&&e.scrollLeft<20)e.innerHTML=lv();if(!NET.on){on+=ri(-9,9);$('#on').textContent=f(on)}},2600);
+/* ---------- screens ---------- */
+const pic=c=>`<img class="pic" src="c/${c.id}.webp" alt="" loading="lazy">`;
+const ccard=c=>`<button class="case" data-a="case" data-v="${c.id}">${pic(c)}<div><span>${c.n}</span><span class="price num">${c.p?f(c.p)+' '+s:flab(c)}</span></div></button>`;
+const LVL=[['Новачок',0,'#8d96b8'],['Iron',5e3,'#7f8fb0'],['Bronze',25e3,'#d08a4a'],['Silver',1e5,'#cfd8f0'],['Gold',5e5,'#ffc93a'],['Diamond',2e6,'#58d8ff']],stkv=()=>S.stk.n?S.stk.n*(1+.025*(Date.now()-S.stk.t)/864e5):0;
+let find=null,sr=0;const SNOW='',SNX='<svg class="capn" viewBox="0 0 400 16" preserveAspectRatio="none"><path d="M0 0H400V9q-20-5-42 2-10 6-22-1-46-6-90 0-14 8-28 0-50-6-96 0-12 7-24 0-40-7-98-1z" fill="#eef7ff"/></svg>';
+const PT=uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 74 74"><path id="a" d="M18 6q11 13 11 20a11 11 0 0 1-22 0Q7 19 18 6zM55 43q11 13 11 20a11 11 0 0 1-22 0q0-7 11-20z" fill="#fff"/></svg>'),sup=i=>{if(i.x)return tr('Лише у VIP-пасі');const n=Math.max(40,Math.round(3.2e6/i.p**.95));return'1 із '+(n>=1e6?(n/1e6).toFixed(1).replace('.',',')+'M':n>=1e3?(n/1e3).toFixed(n<1e4?1:0).replace('.',',')+'K':n)},nftb=i=>`<div class="nft" style="--c:${i.r[2]}"><div class="pt" style="background-image:url('${PT}')"></div>${im(i)}<em>${sup(i)}</em></div>`,nft=(i,x='')=>sheet(i.n,`${nftb(i)}<div class="card num" style="margin-top:14px"><div class="row sp"><span class="mut">Рідкість</span><b>${i.r[1]}</b></div><div class="row sp" style="margin-top:10px"><span class="mut">Тираж</span><b>${sup(i)}</b></div><div class="row sp" style="margin-top:10px"><span class="mut">Ціна</span><b>${f(i.p)} ${s}</b></div>${x}</div>`);
+const back=(v='games')=>`<button class="back" data-a="go" data-v="${v}">‹ Назад</button>`;
+let V='games',cat='Усі',cur='sno',cnt=1,busy=0;
+const G=[['up','Апгрейд',1120],['road','Дорога',675],['rocket','Ракета',207],['cs','Кейси',3178],['storm','Шторм',121],['flight','Рейс',226],['house','Особняк',148],['mines','Міни',87],['bj','Блекджек',125],['plinko','Plinko',222],['merge','Злиття',64],['arena','Арена',132,1]];
+const clist=()=>{const l=K.filter(k=>(cat=='Усі'||find||k.cat==cat)&&(!find||tr(k.n).toLowerCase().includes(find.toLowerCase())));if(sr)l.sort((a,b)=>b.p-a.p);const cs=[...new Set(l.map(k=>k.cat))];return l.length?cs.map(c=>`<h2>${c}</h2><div class="g2">${l.filter(k=>k.cat==c).map(ccard).join('')}</div>`).join(''):'<p class="mut" style="margin-top:24px">Такого кейса немає</p>'};
+const esc=x=>x.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),BNR={nig:['Ніч','radial-gradient(90% 130% at 85% 10%,#4a5bd6,transparent 60%),linear-gradient(120deg,#141a36,#232c63)','g/x-rk.webp'],vio:['Аметист','radial-gradient(80% 140% at 80% 0,#a56bff,transparent 62%),linear-gradient(120deg,#1e1238,#46258a)','i/krn.webp'],gld:['Золото','radial-gradient(80% 140% at 82% 5%,#f0b740,transparent 60%),linear-gradient(120deg,#241a10,#6b4518)','g/x-coin.webp'],ice:['Крига','radial-gradient(80% 140% at 82% 5%,#7fdcff,transparent 60%),linear-gradient(120deg,#0d2233,#1d5f86)','i/x1.webp'],rub:['Рубін','radial-gradient(80% 140% at 82% 5%,#ff5c7f,transparent 60%),linear-gradient(120deg,#2a0f1c,#7c1f3d)','i/roz.webp'],emr:['Смарагд','radial-gradient(80% 140% at 82% 5%,#3fe0a0,transparent 60%),linear-gradient(120deg,#0b241e,#176650)','i/klv.webp']},FRM=['#8f7bff','#ffc93a','#58d8ff','#ff5c7f','#3fe0a0','#cfd8f0'];
+if(!BNR[S.bn])S.bn='nig';
+const avs=()=>S.avt=='dr'?DROP:IT[S.avt]&&S.seen[S.avt]?IT[S.avt].src:UAV;let ptb='m';
+const pst=()=>{const D=[...Array(30)].map((_,i)=>S.dd[dkey(29-i)]||{g:0,w:0,t:0,b:0,p:{}}),al=ptb=='a',z=D.reduce((a,d)=>{a.g+=d.g;a.w+=d.w;a.t+=d.t;a.b=Math.max(a.b,d.b);for(const k in d.p)a.p[k]=(a.p[k]||0)+d.p[k];return a},{g:0,w:0,t:0,b:0,p:{}}),q=al?{g:S.games,w:S.wins,t:S.spent,b:S.best?.v||0,p:S.plays}:z,pc=q.g?Math.min(100,Math.round(q.w/q.g*100)):0,fv=Object.entries(q.p).sort((a,b)=>b[1]-a[1])[0],mx=Math.max(1,...D.map(d=>d.g)),dt=o=>{const k=dkey(o);return String(k%100).padStart(2,'0')+'.'+String((k/100|0)%100).padStart(2,'0')};return`<div class="row sp" style="margin-top:22px"><h2 style="margin:0">Моя статистика</h2><div class="pft"><button data-a="ptb" data-v="m" aria-pressed="${!al}">30 днів</button><button data-a="ptb" data-v="a" aria-pressed="${al}">Весь час</button></div></div><div class="card pfg"><div class="pfr"><svg viewBox="0 0 80 80" width="92" aria-hidden="true"><circle cx="40" cy="40" r="33" fill="none" stroke="#2a2e42" stroke-width="9"/>${pc?`<circle cx="40" cy="40" r="33" fill="none" stroke="#4fe08e" stroke-width="9" pathLength="100" stroke-dasharray="${pc} 100" transform="rotate(-90 40 40)"/>`:''}</svg><b class="num">${pc}%</b></div><dl class="num"><div><dt>Частка виграшів</dt><dd>${f(q.w)} / ${f(q.g)}</dd></div><div><dt>Улюблена гра</dt><dd>${fv?fv[0]:'немає'}</dd></div><div><dt>Найкращий виграш</dt><dd style="color:var(--gold)">${q.b?f(q.b)+' '+s:'немає'}</dd></div><div><dt>Оборот</dt><dd>${f(q.t)} ${s}</dd></div></dl>${al?'':`<div class="pfc"><span class="mut">Ігри за днями</span><div class="pfd" aria-hidden="true">${D.map(d=>`<i class="${d.g?'on':''}" style="height:${d.g?Math.max(8,d.g/mx*100):4}%"></i>`).join('')}</div><div class="row sp num mut"><span>${dt(29)}</span><span>${dt(0)}</span></div></div>`}</div>`};
+const lookv=()=>{const own=Object.keys(S.seen).filter(i=>IT[i]).sort((a,b)=>IT[b].p-IT[a].p).slice(0,13);return`<div class="lk"><label class="mut" for="nmi">Імʼя</label><input type="text" id="nmi" maxlength="18" value="${esc(S.nm)}" placeholder="Гравець" autocomplete="off"><p class="mut">Банер</p><div class="lkb">${Object.entries(BNR).map(([k,b])=>`<button data-a="lkb" data-v="${k}" aria-pressed="${S.bn==k}" style="background:${b[1]}"><img src="${b[2]}" alt=""><span>${b[0]}</span></button>`).join('')}</div><p class="mut">Аватар</p><div class="lka">${[['',UAV,'Гравець'],['dr',DROP,'Дропі'],...own.map(i=>[i,IT[i].src,IT[i].n])].map(([k,u,n])=>`<button data-a="lka" data-v="${k}" aria-pressed="${S.avt==k}" aria-label="${n}"><img src="${u}" alt=""></button>`).join('')}</div><p class="mut" style="font-size:14px">Кожен отриманий подарунок можна поставити на аватар.</p><p class="mut">Рамка</p><div class="lkf">${FRM.map((c,i)=>`<button data-a="lkf" data-v="${c}" aria-pressed="${S.fr2==c}" aria-label="${i+1}" style="--k:${c}"></button>`).join('')}</div><button class="btn big w" data-a="lks" style="margin-top:20px">Готово</button></div>`},lkn=()=>{const n=$('#nmi');if(n)S.nm=n.value.trim().slice(0,18)},lkd=()=>{lkn();save();const y=$('#dlg').scrollTop;$('#db').querySelector('.lk').outerHTML=lookv();$('#dlg').scrollTop=y;go('me',1);$('#av').src=avs()};
+
+const M={
+games:()=>`<div style="position:relative"><div class="x ban" id="ban"><button data-a="go" data-v="cases" style="background-image:url(g/b1.webp)"><b>ЗИМОВИЙ<br><i>ДРОП</i></b><span>7 зимових кейсів<br>до 15 січня</span><em>До кейсів ›</em></button><button data-a="top" style="background-image:url(g/b2.webp)"><b>Подарунки</b><span>за поповнення</span><em>Поповнити ›</em></button><button data-a="go" data-v="bonus" style="background-image:url(g/b3.webp)"><b>Календар<br><i>бонусів</i></b><span>Щодня новий бонус</span><em>Забрати ›</em></button></div><div class="dts" id="dts"><i class="on"></i><i></i><i></i></div></div>${live()}<h2>Ігри</h2><div class="g2">${G.map(g=>`<button class="game" data-a="go" data-v="${g[0]=='cs'?'cases':g[0]}"><small class="num"><i class="dot"></i>${f(g[2])} грають</small>${g[3]?'<small class="pvp">PvP</small>':''}<img src="g/${g[0]}.webp" alt="" loading="lazy"><h3>${g[1]}</h3></button>`).join('')}</div>`,
+cases:()=>{const cs=[...new Set(K.map(k=>k.cat))];return`<button data-a="case" data-v="leg" class="stage" style="width:100%;height:170px;text-align:left;background:url(g/leg.webp) right/cover;border-color:#ffd04a;display:flex;flex-direction:column;align-items:flex-start"><b style="font:800 25px/1.1 var(--h);text-shadow:0 3px 0 #0005">Легенди</b><span style="margin-top:6px">Кейс із Golden Dropi</span><span class="btn" style="margin-top:auto">Відкрити</span></button><div class="seg" style="margin-top:14px"><button class="on"><img src="i/pod.webp" alt="" style="width:38px">Кейси</button><button data-a="go" data-v="album"><img src="i/yay.webp" alt="" style="width:38px">Альбом</button></div><div class="flt2"><button class="chip ${find!=null?'on':''}" data-a="fnd" aria-label="Пошук"><svg width="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M16 16l5 5"/></svg></button>${find!=null?`<input type="text" id="q" value="${find.replace(/[<>&"]/g,'')}" placeholder="Назва кейса" aria-label="Назва кейса" style="height:44px;font-size:16px">`:`<div class="x" style="flex:1">${['Усі',...cs].map(c=>`<button class="chip ${c==cat?'on':''}" data-a="cat" data-v="${c}">${c}</button>`).join('')}</div>`}<button class="chip ${sr?'on':''}" data-a="srt" aria-label="Спершу дорогі"><svg width="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v16M4 16l4 4 4-4M16 20V4M12 8l4-4 4 4"/></svg></button></div><div id="cl">${clist()}</div>`},
+case:()=>{const c=C[cur],tk=S.tk[c.id]>0,fr=!c.p||tk;return`${back('cases')}${live()}<div class="card" style="margin-top:14px"><div class="row"><img src="c/${c.id}.webp" alt="" style="width:66px;border-radius:18px;flex:none"><h3 style="font-size:21px">${c.n}</h3></div><div style="margin-top:12px"><div class="ptr"></div><div id="reels"></div><div class="ptr up"></div></div><div class="row" style="margin-top:14px"><button class="btn big" style="flex:1;padding:0 10px" id="open" data-a="open" ${fr&&!freeN(c)&&c.id=='day'?'disabled':''}>${fr?freeN(c)?'Відкрити безкоштовно':c.id=='day'?flab(c):'Запросити друга':`Відкрити за ${f(c.p*cnt)} ${s}`}</button></div>${fr?'':`<div class="cnt">${[1,2,3,4,5].map(n=>`<button class="chip ${n==cnt?'on':''}" data-a="cnt" data-v="${n}">x${n}</button>`).join('')}<button class="chip ${S.fast?'on':''}" data-a="fast" aria-label="Швидка прокрутка"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2L4 14h7l-1 8 10-12h-7z"/></svg></button><button class="chip ${S.snd?'on':''}" data-a="snd" aria-label="Звук"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l6 5V4L8 9zM17 8q4 4 0 8"/></svg></button></div>`}</div>${tk?`<p class="mut num" style="margin-top:12px;text-align:center">Безкоштовних відкриттів: ${S.tk[c.id]}</p>`:c.id=='nft'?'<p class="mut" style="margin-top:12px;text-align:center">Один кейс за кожного запрошеного друга</p>':''}<h2>Що може випасти</h2><div class="g3">${[...c.it].sort((a,b)=>b.p-a.p).map(i=>item(i,`data-a="info" data-v="${i.id}"`)).join('')}</div>`},
+up:()=>{const h=upA!=null?IT[S.inv[upA]]:null,w=upB&&IT[upB],p=chance(),b=upM=='b';return`${back()}${live()}<div style="position:relative;max-width:${b?S.un<5&&!S.uw?132:200:S.un<5&&!S.uw?235:270}px;margin:10px auto 0"><svg viewBox="0 0 300 300" style="display:block"><defs><linearGradient id="ug"><stop stop-color="#4f8bff"/><stop offset=".5" stop-color="#a06bff"/><stop offset="1" stop-color="#ff5fc0"/></linearGradient></defs><circle cx="150" cy="150" r="146" fill="#1f2540" stroke="#333b63"/><circle cx="150" cy="150" r="138" fill="none" stroke="#5a648f" stroke-width="7" stroke-dasharray="2 12.450"/><circle cx="150" cy="150" r="118" fill="none" stroke="#3b3f58" stroke-width="22"/><circle id="arc" cx="150" cy="150" r="118" fill="none" stroke="url(#ug)" stroke-width="22" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(${90-p*1.8} 150 150)"/><circle cx="150" cy="150" r="103" fill="#232a4a" stroke="#59628f" stroke-width="2"/><g id="arr"><path d="M150 236l17 46q-17-10-34 0z" fill="#ffd96b" stroke="#fff3c4" stroke-width="3" stroke-linejoin="round"/></g></svg><button data-a="pickB" style="position:absolute;inset:23%;border-radius:50%;display:grid;place-items:center;align-content:center;gap:4px;font-weight:700">${w?`${im(w,'style="width:64%"')}<span class="num">${f(w.p)} ${s}</span>`:'<span style="font-size:34px;font-weight:400">+</span><span>Оберіть ціль</span>'}</button></div><p style="text-align:center;margin:6px 0;font-size:17px" class="mut">Шанс покращення <b style="font-size:25px;color:#fff" class="num" id="upc">${p.toFixed(1).replace('.',',')} %</b></p>${`${S.un<5&&!S.uw?`<div class="nw num"><span>${[0,1,2,3,4].map(i=>`<i class="${i<S.un?'x':i==4?'g':''}"></i>`).join('')}</span><b>${S.un==4?'Ця спроба гарантована':'Новачкам: 5-та спроба гарантована'}</b><small>при шансі від 10 %</small></div>`:''}<div class="seg" style="margin-bottom:10px"><button class="${b?'':'on'}" data-a="upm" data-v="g">Подарунок</button><button class="${b?'on':''}" data-a="upm" data-v="b">Баланс ${s}</button></div>`}<div class="g2">${b?`<div class="card pick"><img src="g/x-coin.webp" alt=""><span style="flex:1"><label class="mut" for="ups">Ваша ставка</label><input type="number" id="ups" min="1" value="${upS}" style="height:40px;font-size:17px;padding:0 10px;border-radius:12px"></span></div>`:`<button class="card pick" data-a="pickA">${h?im(h):'<i>+</i>'}<span><span class="mut">Ваш подарунок</span><br><b>${h?h.n:'Обрати'}</b></span></button>`}<button class="card pick" data-a="pickB">${w?im(w):'<i>+</i>'}<span><span class="mut">Хочу отримати</span><br><b>${w?w.n:'Обрати'}</b></span></button></div>${b?mnl('up'):''}<div class="row" style="margin:${b?6:10}px 0 10px">${(b?[50,100,500,1000]:[2,4,8,16]).map(x=>`<button class="chip num" style="flex:1;padding:0" data-a="${b?'upa':'mul'}" data-v="${x}">${b?f(x):'×'+x}</button>`).join('')}</div>${b?`<div class="row" style="margin:0 0 10px">${[2,4,8,16].map(x=>`<button class="chip" style="flex:1;padding:0" data-a="mul" data-v="${x}">×${x}</button>`).join('')}</div>`:''}<button class="btn big w" id="upgo" data-a="upgo" ${p?'':'disabled'}>${p?'Покращити':'Оберіть ставку і ціль'}</button>`},
+rocket:()=>`${back()}<div class="x num" id="hist" style="margin-bottom:8px">${hist()}</div><div class="sky" id="sky"><canvas id="skc"></canvas><div class="mult num" id="mu"></div><img id="shp" src="${RIDE}" alt="Ракета"><div class="cl"></div></div><button class="btn big w" id="rb" data-a="rbet" style="margin:14px 0"></button><div id="rp"></div>`,
+road:()=>`${back()}<div class="road"><div id="lanes"></div></div><div class="seg" style="margin:14px 0 10px">${DF.map((d,i)=>`<button class="${i==rd.d?'on':''}" data-a="diff" data-v="${i}">${d[0]}</button>`).join('')}</div><div class="row" id="rdb"></div>${mnl('road')}`,
+bonus:()=>{const d=new Date().getDate();return`<h2 style="margin-top:14px">Календар бонусів</h2><div class="cal">${Array.from({length:14},(_,i)=>{const n=d-3+i,dt=new Date();dt.setDate(n);const k=dt.toDateString(),i2=I[(dt.getDate()*7)%24];return`<button data-a="cal" data-v="${k}" class="${i%6==3?'wide':''} ${i==3?'now':''} ${i<3||S.cal[k]?'done':''}" style="--c:${i%6==3?'#3a3470':'#242a44'}"><span>${dt.getDate()}</span>${im(i2)}</button>`}).join('')}</div><h2>Бонуси за поповнення</h2><div class="x" style="margin:0 -14px;padding:0 14px">${TR.map(([n,i])=>`<div class="card" style="width:178px;padding:10px"><div class="it" style="--c:${IT[i].r[2]}">${im(IT[i])}<div class="bar"><i style="width:${Math.min(100,S.top/n*100)}%"></i></div></div><p class="num" style="margin:10px 4px;font-size:15px"><span class="mut">від</span> <b>${f(n)}</b> ${s}</p><button class="btn w ${S.tier[n]?'alt':''}" data-a="tier" data-v="${n}">${S.tier[n]?'Отримано':S.top>=n?'Забрати':'Поповнити'}</button></div>`).join('')}</div><div class="row sp"><h2>Ваші бонуси</h2><button class="back" data-a="vip" style="color:#a9a4ff">VIP-клуб ›</button></div><div class="g2">${[['rake','Рейкбек','0,15 %','#3a7bff',S.rake],['cash','Кешбек','1 %','#ff8a2b',S.cash],['reff','Друзі','3 %','#ff4f9a',S.rfe,'Відкрити'],['stk','Стейкінг','2,5 %','#ffb92e',stkv(),'Відкрити']].map(([k,n,p,c,v,b])=>`<div class="card" style="text-align:center;background:linear-gradient(${c}3a,var(--p1) 60%)"><b>${n}</b> <span style="color:${c};font-weight:700">${p}</span><p class="num" style="font:800 26px var(--h);margin:12px 0">${f(v)} ${s}</p><button class="btn alt w" data-a="${b?k:'claim'}" data-v="${k}">${b||(v>=1?'Забрати':'Копиться')}</button></div>`).join('')}</div><h2 id="ref">Реферальна програма</h2>${refc()}<button class="tk" style="--c:#ffb02e" data-a="prt"><img src="i/mdl.webp" alt=""><b>Партнерська програма<br><small class="mut">Виплати за відео з нашим банером</small></b><span>Скоро</span></button><h2>Розіграші</h2>${RF.map(([k,t,i,c])=>`<div class="raf" style="--c:${c};position:relative"><div>${SNOW}<h3 style="margin-top:8px">${t}</h3><p style="font-weight:600;margin-top:8px">${IT[i].n}</p><p class="big num">${f(IT[i].p)} ${s}</p><div class="tm num" data-t="${k}"></div>${im(IT[i])}</div><div><button class="btn w ${S.raf[k]?'alt':''}" data-a="raf" data-v="${k}">${S.raf[k]?'Ви берете участь':'Взяти участь'}</button></div></div>`).join('')}`},
+me:()=>{const v=S.inv.reduce((a,i)=>a+IT[i].p,0),lv=LVL,j=lv.findLastIndex(l=>S.spent>=l[1]),nx=lv[j+1];return`<section class="pf" style="--f:${S.fr2}"><div class="pfb" style="background:${BNR[S.bn][1]}"><img src="${BNR[S.bn][2]}" alt=""><button class="pfs" data-a="set" aria-label="Налаштування"><svg width="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M10 2h4l.6 3 2 1.100 2.900-1 2 3.500-2.300 2v2.800l2.300 2-2 3.500-2.900-1-2 1.100-.6 3h-4l-.6-3-2-1.100-2.900 1-2-3.500 2.300-2v-2.800l-2.300-2 2-3.500 2.900 1 2-1.100z"/><circle cx="12" cy="12" r="3.200"/></svg></button></div><div class="pfh"><span class="pfa"><img src="${avs()}" alt=""></span><button class="btn alt" data-a="look">Оформлення</button></div><h2 class="pfn" ${S.nm?'translate="no"':''}>${S.nm?esc(S.nm):'Гравець'}</h2><div class="row sp num pfl"><b style="color:${lv[j][2]}">${lv[j][0]}</b><span class="mut">${nx?`${f(S.spent)} / ${f(nx[1])} ${s}`:'Найвищий рівень'}</span></div><div class="bar"><i style="width:${nx?(S.spent-lv[j][1])/(nx[1]-lv[j][1])*100:100}%"></i></div></section><div class="card pfm"><span class="mut">Баланс</span><p class="num">${s} ${f(S.bal)}</p><div class="g2"><button class="btn w" data-a="top">Поповнити</button><button class="btn alt w" data-a="sellall">Продати все</button></div></div><div id="pst">${pst()}</div><div class="row sp"><h2>Інвентар</h2><span class="mut num">${S.inv.length} шт · ${f(v)} ${s}</span></div>${S.inv.length?`<div class="g3">${S.inv.map((i,k)=>item(IT[i],`data-a="inv" data-v="${k}"`)).reverse().join('')}</div>`:'<div class="card mut">Поки порожньо. Відкрийте кейс, і подарунок зʼявиться тут.</div>'}<button class="tk" style="--c:#1fd6a0;margin-top:14px" data-a="go" data-v="album"><img src="i/yay.webp" alt=""><b>Альбом DROPI1X</b><span class="num">${Object.keys(S.seen).filter(i=>IT[i]).length} / ${I.length}</span></button><div style="margin-top:12px">${refc()}</div><div class="card" style="margin-top:12px;background:var(--p1)"><h3>Промокод</h3><div class="row" style="margin-top:12px"><input type="text" id="promo" placeholder="DROPI1X" aria-label="Промокод" style="height:48px;font-size:16px"><button class="btn" style="flex:none;padding:0 15px" data-a="promo">Активувати</button></div></div>`}};
+const TR=[[1000,'kub'],[5000,'trt'],[10000,'snz'],[50000,'kkm'],[100000,'kri']],RF=[['w','Щотижня','krz','linear-gradient(110deg,#1c1020,#5e1a34)'],['d','Щодня','kub2','linear-gradient(110deg,#17122c,#46307e)'],['h','Щогодини','alm','linear-gradient(110deg,#0f1730,#264a94)']];
+setInterval(()=>{const n=new Date(),e={h:new Date(n).setMinutes(60,0,0),d:new Date(n).setHours(24,0,0,0),w:new Date(n.getFullYear(),n.getMonth(),n.getDate()+((8-n.getDay())%7||7)).getTime()};document.querySelectorAll('.tm').forEach(t=>{let q=Math.max(0,(e[t.dataset.t]-n)/1e3|0);const a=t.dataset.t=='w'?[[q/86400|0,'дн'],[q/3600%24|0,'год'],[q/60%60|0,'хв']]:[[q/3600|0,'год'],[q/60%60|0,'хв'],[q%60,'сек']];t.innerHTML=a.map(([x,y])=>`<span><b>${String(x).padStart(2,'0')}</b>${y}</span>`).join('')})},500);
+const NI={"games": "<path d=\"M7 8h10a4 4 0 0 1 4 4.500l-.6 4a2.500 2.500 0 0 1-4.300 1.300L14.500 16h-5l-1.600 1.800a2.500 2.500 0 0 1-4.300-1.300l-.6-4A4 4 0 0 1 7 8zM8 11v3M6.500 12.500h3M15.500 11.500h.01M17.500 13.500h.01\"/>", "cases": "<path d=\"M4 10h16v9H4zM5 10l1.500-4h11L19 10M12 10v4M10 14h4\"/>", "tasks": "<path d=\"M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10\"/>", "bonus": "<path d=\"M4 9h16v4H4zM5.500 13h13v7h-13zM12 9v11M12 9C8 9 7 4.500 9.500 4.500S12 9 12 9s0-4.500 2.500-4.500S16 9 12 9z\"/>"};const NV=[['games','Ігри'],['cases','Кейси'],['tasks','Пас'],['bonus','Бонуси']];
+const go=(v,keep)=>{if(v=='ref'){go('bonus');$('#ref').scrollIntoView();return}if(v=='day'){cur='day';cnt=1;v='case'}V=v;const m=$('#m');m.innerHTML=M[v]();const t={case:'cases',up:'games',road:'games',rocket:'games',mines:'games',house:'games',plinko:'games',bj:'games',merge:'games',arena:'games',storm:'games',flight:'games',album:'cases'}[v]||v;$('#nav').innerHTML=''+NV.map(([k,n])=>`<button class="${k==t?'on':''}" data-a="go" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round">${NI[k]}</svg>${n}</button>`).join('');if(!keep)scrollTo(0,0);if(v=='case')idle();if(v=='rocket')rdraw();$('#lvb').style.setProperty('--lc',LVL.findLast(l=>S.spent>=l[1])[2]);if(v=='road')rdd();hud()};
+/* ---------- reels ---------- */
+const cell=(i,w)=>`<div style="--c:${i.r[2]}" class="${w?'win':''}">${im(i)}</div>`,W0=()=>cnt>2&&C[cur].p?72:98;
+const idle=()=>{const c=C[cur],n=c.p&&!(S.tk[c.id]>0&&!busy)?cnt:1,w=W0();$('#reels').innerHTML=Array.from({length:n},(_,r)=>`<div class="reel" style="--w:${w}px"><div class="trk">${Array.from({length:9},(_,i)=>cell(i==4?c.it[r%c.it.length]:roll({it:c.it,w:c.it.map(()=>1/c.it.length)}),i==4)).join('')}</div></div>`).join('');document.querySelectorAll('.trk').forEach(t=>t.style.transform=`translateX(${t.parentNode.clientWidth/2-(4*(w+8)+w/2)}px)`)};
+const spin=(el,c,win,ms,w)=>{el.innerHTML=Array.from({length:44},(_,i)=>cell(i==38?win:R()<.3?pk(c.it):roll(c))).join('');const x=k=>el.parentNode.clientWidth/2-(k*(w+8)+w/2),end=x(38);el.style.transform=`translateX(${end}px)`;const a=el.animate([{transform:`translateX(${x(3)}px)`},{transform:`translateX(${end+(R()-.5)*w*.6}px)`,offset:.94},{transform:`translateX(${end}px)`}],{duration:T(ms),easing:'cubic-bezier(.12,.75,.16,1)'});return a.finished.then(()=>el.children[38]?.classList.add('win'),()=>{})};
+const ticks=ms=>{if(calm)return;let t=0,d=45;const go=()=>{if(t>ms*.9)return;beep(900,.025,'square',.018);t+=d;d*=1.09;setTimeout(go,d)};go()};
+const wins=(ws)=>{const v=ws.reduce((a,i)=>a+i.p,0);v>=100?yay():beep(500,.2);sheet(ws.length>1?'Ваші подарунки':'Вам випав подарунок',`<div class="${ws.length>1?'g3':''}">${ws.length>1?ws.map(i=>item(i)).join(''):`<div style="text-align:center">${nftb(ws[0])}<h3 style="font-size:22px;margin-top:14px">${ws[0].n}</h3><p class="mut">${ws[0].r[1]}</p></div>`}</div><p class="num" style="text-align:center;font:800 28px var(--h);margin:16px 0">${f(v)} ${s}</p><button class="btn big w" data-a="close">Залишити в інвентарі</button><button class="btn alt big w" style="margin-top:10px" data-a="sellw" data-v="${ws.map(i=>i.id)}">Продати за ${f(v)} ${s}</button>`)};
+const sell=ids=>{let v=0;for(const i of ids){const k=S.inv.lastIndexOf(i);if(k>=0){S.inv.splice(k,1);v+=IT[i].p}}S.bal+=v;upA=null;mg=[];beep(1200,.12);toast('+'+f(v)+' зірок на баланс')};
+/* ---------- upgrade ---------- */
+let upA=null,upB=null,upM='g',upS=100;const upV=()=>upM=='b'?upS:upA!=null&&S.inv[upA]?IT[S.inv[upA]].p:0,chance=()=>{const v=upV();return v&&upB&&IT[upB].p>v?Math.min(80,v/IT[upB].p*84):0};
+/* ---------- rocket ---------- */
+let rk={st:'wait',t:0,m:1,cr:1,bet:0,out:0,auto:0,next:0,pl:[],h:[1.18,1.91,6.17,1.27,2.44,1.05,3.3]};const xx=m=>m.toFixed(2).replace('.',',')+'×';
+const hist=()=>rk.h.map(h=>`<span class="chip" style="line-height:42px;${h>=2?'color:#bda6ff;border-color:#6b52b8':''}">${xx(h)}</span>`).join('');
+const newR=()=>{rk.st='wait';rk.end=performance.now()+7000;rk.m=1;rk.out=0;rk.cr=Math.max(1,Math.floor(89/(1-R()))/100);rk.cr=Math.min(rk.cr,500);rk.pl=Array.from({length:7},()=>({n:pk(N),b:ri(10,400),c:pk(AV),t:1.05+R()*R()*6}));if(rk.next&&pay(rk.next,'Ракета')){rk.bet=rk.next;S.pn.r=rk.bet;save()}rk.next=0};
+const rout=()=>{if(rk.st!='fly'||!rk.bet||rk.out)return;rk.out=rk.m;const w=Math.floor(rk.bet*rk.m);delete S.pn.r;S.bal+=w;got(w,'Ракета '+xx(rk.m));hud();yay();toast('+'+f(w)+' зірок');rdraw()};
+const rdraw=()=>{if(V!='rocket')return;const b=$('#rb');b.disabled=false;b.innerHTML=rk.st=='fly'&&rk.bet&&!rk.out?`Забрати ${f(rk.bet*rk.m)} ${s}`:rk.st=='wait'&&rk.bet?`Ставка ${f(rk.bet)} ${s} прийнята`:rk.next?`Ставка на наступний раунд: ${f(rk.next)} ${s}`:rk.st=='wait'?'Зробити ставку':'Ставка на наступний раунд';$('#hist').innerHTML=hist();const me=rk.bet?[{n:'Ви',b:rk.bet,c:'#7d59ee',me:1}]:[],all=[...me,...rk.pl];$('#rp').innerHTML=`<p class="mut num">Гравців <b style="color:#fff">${all.length}</b> · банк <b style="color:#fff">${f(all.reduce((a,p)=>a+p.b,0))}</b> ${s}</p>`+all.map(p=>{const o=p.me?rk.out:rk.st!='wait'&&p.t<rk.m&&p.t<rk.cr?p.t:0;return`<div class="pl num"><i style="background:${p.c}">${p.n[0].toUpperCase()}</i><span><b>${p.n}</b><br><span class="mut">${f(p.b)} ${s}</span></span><b style="color:${o?'var(--ok)':'var(--bad)'}">${o?`+${f(p.b*o)} · ${xx(o)}`:rk.st=='boom'?'згоріла':''}</b></div>`}).join('')};
+const FX={s:Array.from({length:90},()=>[R(),R(),.3+R()*R()*1.7]),p:[],o:[{x:.82,y:.2,r:26,c:['#ff9ad8','#8a2be8'],g:1},{x:.15,y:.62,r:13,c:['#8df3ff','#1f5fff']},{x:1.5,y:.5,r:40,c:['#ffd58a','#ff5a3a']}],t:0};
+const sky=(n)=>{const c=$('#skc');if(!c)return;const w=c.clientWidth,h=c.clientHeight,d=Math.min(2,devicePixelRatio||1);if(c.width!=w*d|0){c.width=w*d|0;c.height=h*d|0}const g=c.getContext('2d'),dt=Math.min(.05,(n-FX.t)/1e3||.016);FX.t=n;g.setTransform(d,0,0,d,0,0);const fly=rk.st=='fly',v=fly?.12+Math.min(1.5,(rk.m-1)*.2):.015;const hue=fly?Math.min(1,(rk.m-1)/9):0;const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,`hsl(${245+hue*60} 60% ${9+hue*8}%)`);bg.addColorStop(1,`hsl(${250+hue*75} 58% ${22+hue*14}%)`);g.fillStyle=bg;g.fillRect(0,0,w,h);
+for(const o of FX.o){o.x-=v*dt*.32;o.y+=v*dt*.2;if(o.x<-.2||o.y>1.2){o.x=1.15+R()*.3;o.y=R()*.5-.1}const x=o.x*w,y=o.y*h,q=g.createRadialGradient(x-o.r*.4,y-o.r*.4,1,x,y,o.r);q.addColorStop(0,o.c[0]);q.addColorStop(1,o.c[1]);g.fillStyle=q;g.beginPath();g.arc(x,y,o.r,0,7);g.fill();if(o.g){g.strokeStyle='#ffd8f7aa';g.lineWidth=5;g.beginPath();g.ellipse(x,y,o.r*1.75,o.r*.45,-.35,-.35,3.5);g.stroke()}}
+g.strokeStyle='#fff';g.lineCap='round';for(const a of FX.s){a[0]-=v*a[2]*dt;a[1]+=v*a[2]*dt*.6;if(a[0]<0||a[1]>1){a[0]=R()<.5?1:R();a[1]=a[0]==1?R():0}const L=1+v*a[2]*26;g.globalAlpha=.25+a[2]*.38;g.lineWidth=a[2]*1.3;g.beginPath();g.moveTo(a[0]*w,a[1]*h);g.lineTo(a[0]*w+L,a[1]*h-L*.6);g.stroke()}g.globalAlpha=1;
+if(fly&&FX.k){for(let i=0;i<3;i++)FX.p.push([FX.k[0]+R()*8-4,FX.k[1]+R()*8-4,-150-R()*130,90+R()*80,.5+R()*.45,1,R()<.5?'#ffd04a':R()<.5?'#ff7a2e':'#b98aff',7+R()*9])}
+FX.p=FX.p.filter(p=>(p[5]-=dt/p[4])>0);for(const p of FX.p){p[0]+=p[2]*dt;p[1]+=p[3]*dt;g.globalAlpha=p[5]*.8;g.fillStyle=p[6];g.beginPath();g.arc(p[0],p[1],p[7]*p[5],0,7);g.fill()}g.globalAlpha=1};
+const boom=()=>{if(!FX.k)return;for(let i=0;i<70;i++){const a=R()*6.28,q=60+R()*300;FX.p.push([FX.k[0]+60,FX.k[1]-50,Math.cos(a)*q,Math.sin(a)*q,.6+R()*.7,1,['#ffd04a','#ff5a3a','#fff','#b98aff'][i%4],6+R()*13])}const e=$('#sky');if(e&&!calm){e.classList.remove('bm');e.offsetWidth;e.classList.add('bm')}beep(70,.5,'sawtooth',.09)};
+let ld=0;const rtick=()=>{requestAnimationFrame(rtick);if(V!='rocket'&&!rk.bet&&!rk.next)return;const n=performance.now(),mu=V=='rocket'&&$('#mu'),sh=V=='rocket'&&$('#shp');if(!rk.end)newR(),rdraw();if(mu)sky(n);
+if(rk.st=='wait'){const q=Math.ceil((rk.end-n)/1e3);if(mu){mu.style.color='#fff';mu.style.transform='';mu.textContent=Math.max(q,0);if(sh.dataset.k!='r'){sh.src=RIDE;sh.style.opacity=1;sh.dataset.k='r'}sh.style.transform=`translateY(${Math.sin(n/300)*5}px)`}if(n>=rk.end){rk.st='fly';rk.t=n;rdraw()}}
+else if(rk.st=='fly'){rk.m=Math.min(rk.cr,Math.floor(Math.exp((n-rk.t)/1e3*.13)*100)/100);if(rk.auto&&rk.bet&&!rk.out&&rk.m>=rk.auto&&rk.auto<rk.cr){rk.m=rk.auto;rout()}if(mu){mu.textContent=xx(rk.m);mu.style.color=rk.m<2?'#fff':rk.m<5?'#7fe3ff':rk.m<10?'#d59bff':'#ffd04a';mu.style.transform=`scale(${1+Math.min(.35,(rk.m-1)*.03)})`;const p=1-1/rk.m,X=p*(sh.parentNode.clientWidth-230),Y=-p*165+Math.sin(n/70)*(2+p*3);sh.style.transform=`translate(${X}px,${Y}px) rotate(${Math.sin(n/160)*2.5}deg)`;FX.k=[sh.offsetLeft+X+34,sh.offsetTop+Y+138];if(rk.bet&&!rk.out)$('#rb').innerHTML=`Забрати ${f(rk.bet*rk.m)} ${s}`;if(n-ld>500){ld=n;rdraw()}}if(rk.m>=rk.cr){rk.st='boom';rk.end=n+3200;rk.h.unshift(rk.cr);rk.h.length=10;if(rk.bet&&!rk.out){S.cash+=rk.bet*.01;delete S.pn.r;hud();boo()}if(mu){boom();mu.style.color='#ff6a7d';sh.style.opacity=0;sh.dataset.k='c'}rdraw()}}
+else if(n>=rk.end){rk.bet=0;newR();rdraw()}};
+/* ---------- road ---------- */
+const DF=[['1x',.88],['2x',.78],['3x',.64],['4x',.46]];let rd={d:1,bet:0,n:0,dead:0,last:100};const rm=n=>Math.max(1.01,.89/DF[rd.d][1]**n);
+const rdd=()=>{if(V!='road')return;$('#lanes').innerHTML='<div class="lane s"></div>'+Array.from({length:12},(_,i)=>`<div class="lane ${i<rd.n&&!(rd.dead&&i==rd.n-1)?'ok':''}"><div class="hat"></div>${`<img class="car ${rd.dead&&i==rd.n-1?'hit':''}" src="${CAR[i%4]}" alt="" style="--d:${1.5+i%3*.5}s;--l:-${i*.7%2}s">`}${i<rd.n&&!(rd.dead&&i==rd.n-1)?`<img class="wt" src="${CAR[i%4]}" alt=""><div class="gate ${i==rd.n-1?'new':''}"><i></i></div>`:''}<b class="num">×${rm(i+1).toFixed(2).replace('.',',')}</b></div>`).join('')+`<img id="hero" src="${DROP}" alt="Дропі">`;rpos();$('#rdb').innerHTML=rd.bet?`<button class="btn big alt" style="flex:1;padding:0 8px" data-a="rdout" ${rd.n?'':'disabled'}>Забрати ${f(rd.bet*(rd.n?rm(rd.n):1))} ${s}</button><button class="btn big" style="flex:1" data-a="rdgo">Вперед</button>`:`<input type="number" id="rdbet" aria-label="Ставка" min="1" value="${rd.last}" style="flex:1"><button class="btn big" style="flex:1.3;padding:0 10px" data-a="rdst">Почати гру</button>`};
+const rpos=()=>{const h=$('#hero');h.style.left=(rd.n?100+(rd.n-1)*96+4:6)+'px';h.style.transform=rd.dead?'rotate(90deg) scaleY(.6)':'';$('#lanes').style.transform=`translateX(${-Math.max(0,Math.min(rd.n-1,9))*96}px)`};
+const rdout=()=>{const w=Math.floor(rd.bet*rm(rd.n));delete S.pn.d;S.bal+=w;got(w,'Дорога');hud();yay();toast('+'+f(w)+' зірок');rd.bet=rd.n=0;rdd()};
+/* ---------- top up: payments live in pay.js; without a server outside Telegram it stays a virtual demo ---------- */
+const PAY=window.DropiPay||{demo:1};let tm='Stars',ta=1000;const topup=()=>sheet('Поповнити баланс',`<div class="seg">${['GRAM','Stars'/* ,'Подарунком' — поки приховано */].map(x=>`<button class="${x==tm?'on':''}" data-a="tm" data-v="${x}">${x}</button>`).join('')}</div>${tm=='Подарунком'?`<p class="mut" style="margin:16px 0 10px">Оберіть подарунок з інвентаря</p><div class="g3">${S.inv.map((i,k)=>item(IT[i],`data-a="sell1" data-v="${k}"`)).join('')||'<span class="mut">Інвентар порожній</span>'}</div>`:`<label class="mut" for="ta" style="display:block;margin:16px 0 8px">Сума поповнення, зірок</label><input type="number" id="ta" min="1" max="1000000" value="${ta}" style="height:84px;font-size:36px;text-align:center"><p id="tb" class="num" style="text-align:center;color:var(--ok);font-weight:700;margin:10px"></p><div class="row">${[100,500,1000,10000].map(x=>`<button class="chip num" style="flex:1;padding:0;font-size:14px" data-a="ta" data-v="${x}">+${f(x)}</button>`).join('')}</div><button class="btn big w" style="margin-top:14px" data-a="topgo">Поповнити</button>${PAY.demo?'<p class="mut" style="font-size:14px;text-align:center;margin-top:12px">Зірки віртуальні, гроші не списуються</p>':''}`}`)||tb();
+const tb=()=>{const e=$('#tb');if(e)e.textContent=`+${f(ta*.05)} зірок бонус`+(tm=='GRAM'?` · ≈ ${(ta/(PAY.rate||54.5)).toFixed(2).replace('.',',')} GRAM`:'')};
+const credit=(n,b)=>{S.bal+=n+b;S.top+=n;yay();if($('#ta'))shut();toast('Баланс поповнено: +'+f(n+b));if(!busy&&!rd.bet)go(V,1);else hud()};
+const pick=(t,b)=>sheet(t,`<div class="g3">${b}</div>`);
+/* ---------- actions ---------- */
+const A={
+go:v=>{if(busy&&V!=v&&['storm','flight','arena','bj','merge'].includes(v))return toast('Зачекайте, гра триває');if(v!='cases')find=null;if(rd.dead)rd.dead=rd.n=0;go(v)},close:()=>{shut();if(!busy)go(V,1)},top:()=>topup(),cat:v=>{cat=v;go('cases',1)},case:v=>{if(busy)return;cur=v;cnt=1;go('case')},
+cnt:v=>{if(!busy){cnt=+v;go('case',1)}},fast:()=>{if(!busy){S.fast^=1;go('case',1)}},snd:()=>{if(!busy){S.snd^=1;go('case',1)}},
+info:v=>{const i=IT[v],c=C[cur];nft(i,`<div class="row sp" style="margin-top:10px"><span class="mut">Шанс</span><b>${(c.w[c.it.indexOf(i)]*100).toPrecision(2).replace('.',',')} %</b></div>`)},
+open:async()=>{const c=C[cur],tk=S.tk[c.id]>0,free=!c.p||tk,n=free?1:cnt;if(busy)return;if(!free){if(!pay(c.p*n,'Кейси'))return}else{if(!freeN(c))return c.id=='nft'?go('ref'):0;if(tk)S.tk[c.id]--;else{S.dg=Date.now();S.plays['День']=(S.plays['День']||0)+1}S.plays['Кейси']=(S.plays['Кейси']||0)+1;S.games++}busy=1;const ws=Array.from({length:n},()=>roll(c)),v=ws.reduce((a,i)=>a+i.p,0);S.inv.push(...ws.map(i=>i.id));got(v,c.n);if(!free&&v<c.p*n)S.cash+=(c.p*n-v)*.01;save();$('#open').disabled=true;$('#open').textContent='Крутимо…';{const q=cnt;cnt=n;idle();cnt=q}document.querySelectorAll('.trk .win').forEach(e=>e.classList.remove('win'));const ms=S.fast?900:5200;ticks(ms);await Promise.all([...document.querySelectorAll('.trk')].map((t,i)=>spin(t,c,ws[i],ms+i*(S.fast?80:350),n>2?72:98)));setTimeout(()=>{busy=0;ws.forEach(w=>w.p>=100&&LV.unshift(['Ви',w]));LV.length=8;wins(ws)},T(450))},
+sellw:v=>{sell(v.split(','));shut();go(V,1)},sell1:v=>{sell([S.inv[v]]);shut();go(V,1)},sellall:()=>{if(!S.inv.length)return toast('Інвентар порожній');sheet('Продати все?',`<p class="mut">Усі ${S.inv.length} подарунків перетворяться на зірки.</p><button class="btn big w" style="margin-top:16px" data-a="sellok">Продати все</button>`)},sellok:()=>{sell([...S.inv]);shut();go(V,1)},
+inv:v=>{const i=IT[S.inv[v]];sheet(i.n,`${nftb(i)}<p style="text-align:center;margin:12px 0" class="mut">${i.r[1]} · ${f(i.p)} ${s}</p><div class="g2"><button class="btn big w" data-a="toup" data-v="${v}">В апгрейд</button><button class="btn big alt w" data-a="sell1" data-v="${v}">Продати</button></div>`)},
+toup:v=>{upA=+v;upM='g';shut();go('up')},pickA:()=>{if(busy)return;pick('Ваш подарунок',S.inv.map((i,k)=>item(IT[i],`data-a="setA" data-v="${k}"`)).join('')||'<span class="mut">Інвентар порожній</span>')},pickB:()=>{if(busy)return;const m=upV();pick('Хочу отримати',IP.filter(i=>i.p>m).map(i=>item(i,`data-a="setB" data-v="${i.id}"`)).join('')||'<span class="mut">Це вже найдорожчий подарунок</span>')},
+setA:v=>{upA=+v;if(upB&&IT[upB].p<=upV())upB=null;shut();go('up',1)},setB:v=>{upB=v;shut();go('up',1)},upm:v=>{if(busy)return;upM=v;if(upB&&IT[upB].p<=upV())upB=null;go('up',1)},upa:v=>{if(busy)return;upS=+v;if(upB&&IT[upB].p<=upS)upB=null;go('up',1)},mul:v=>{if(busy)return;const p=upV();if(!p)return toast('Спершу оберіть ставку');const l=IP.filter(i=>i.p>p);if(!l.length)return toast('Це вже найдорожчий подарунок');upB=l.reduce((a,b)=>Math.abs(b.p-p*v)<Math.abs(a.p-p*v)?b:a).id;go('up',1)},
+upgo:async()=>{if(busy||!chance())return;const bal=upM=='b',p=chance()/100,w=IT[upB],h=bal?null:IT[S.inv[upA]],v=upV(),gu=S.un==4&&!S.uw&&p>=.1,r=gu?R()*p:R(),ok=r<p;if(bal){if(!pay(v,'Апгрейд'))return}else{S.inv.splice(upA,1);mg=[];S.games++;S.spent+=v;S.plays['Апгрейд']=(S.plays['Апгрейд']||0)+1}busy=1;if(S.un<5&&p>=.1){S.un++;if(ok)S.uw=1}if(ok){S.inv.push(w.id);got(w.p,w.n)}else{S.cash+=v*.01;if(v>=1000)S.tk.san=(S.tk.san||0)+1}save();$('#upgo').disabled=true;$('#upgo').textContent='Крутимо…';ticks(4600);const a=$('#arr'),g=1800+(r-p/2)*360;a.style.transformOrigin='150px 150px';a.style.transform=`rotate(${g}deg)`;await a.animate([{transform:'rotate(0)'},{transform:`rotate(${g}deg)`}],{duration:T(4800),easing:'cubic-bezier(.12,.7,.12,1)'}).finished;$('#arc')?.animate([{opacity:.2},{opacity:1}],{duration:T(180),iterations:3});setTimeout(()=>{busy=0;upA=null;if(!bal)upB=null;if(ok)wins([w]);else{boo();sheet('Не вийшло',`<img src="${h?h.src:'g/x-coin.webp'}" alt="" style="width:150px;margin:auto;filter:grayscale(1);opacity:.5"><p style="text-align:center;margin:14px 0" class="mut">Ставка втрачена. Спробуйте ще раз.</p>${v>=1000?`<div class="card row" style="border-color:#ffd04a;margin-bottom:12px"><img src="c/san.webp" alt="" style="width:74px;border-radius:16px"><span><b>Бонусний кейс</b><br><span class="mut">За програш від 1 000 зірок</span></span></div><button class="btn big w" data-a="bcs">Відкрити безкоштовно</button><button class="btn alt big w" style="margin-top:10px" data-a="close">Пізніше</button>`:'<button class="btn big w" data-a="close">Зрозуміло</button>'}`)}},T(600))},
+rbet:()=>{if(rk.st=='fly'&&rk.bet&&!rk.out)return rout();if(rk.st=='wait'&&rk.bet)return toast('Ставку прийнято, чекаємо на старт');if(rk.next){rk.next=0;return rdraw()}sheet('Ставка в Ракеті',`<label class="mut" for="rs">Сума, зірок</label><input type="number" id="rs" min="1" value="${rk.last||100}" style="margin:8px 0 6px">${mnl('rocket')}<div class="row">${[50,100,500,1000].map(x=>`<button class="chip num" style="flex:1;padding:0" data-a="rs" data-v="${x}">${f(x)}</button>`).join('')}<button class="chip" style="flex:1;padding:0" data-a="rs" data-v="all">Усе</button></div><label class="mut" for="ra" style="display:block;margin:16px 0 8px">Автовиведення на множнику (0 вимикає)</label><input type="number" id="ra" min="0" step="0.1" value="${rk.auto||0}"><button class="btn big w" style="margin-top:14px" data-a="rok">Поставити</button>`)},
+rs:v=>$('#rs').value=v=='all'?Math.floor(S.bal):v,rok:()=>{const b=Math.floor(+$('#rs').value);if(!(b>0))return toast('Введіть суму');if(low(b,'rocket'))return;rk.auto=+$('#ra').value>1?+$('#ra').value:0;rk.last=b;if(S.bal<b){shut();toast('Не вистачає зірок');return topup()}shut();if(rk.st=='wait'&&!rk.bet){pay(b,'Ракета');rk.bet=b;S.pn.r=b;save()}else rk.next=b;rdraw()},
+diff:v=>{if(rd.bet)return toast('Спершу завершіть гру');rd.d=+v;rd.n=rd.dead=0;go('road',1)},rdst:()=>{const b=Math.floor(+$('#rdbet').value);if(!(b>0))return toast('Введіть ставку');if(low(b,'road'))return;if(!pay(b,'Дорога'))return;rd={...rd,bet:b,last:b,n:0,dead:0};S.pn.d=b;save();rdd()},
+rdgo:()=>{if(busy)return;busy=1;const ok=R()<DF[rd.d][1];rd.n++;rpos();beep(440+rd.n*50,.08);setTimeout(()=>{busy=0;if(!ok){rd.dead=1;S.cash+=rd.bet*.01;delete S.pn.d;rd.bet=0;boo();rdd();hud();toast('Дропі не встиг. Ставка згоріла');setTimeout(()=>{if(rd.dead){rd.dead=rd.n=0;rdd()}},1900)}else if(rd.n==12)rdout();else rdd()},T(370))},rdout:()=>busy||rdout(),
+cal:v=>{if(v!=today())return toast(new Date(v)<new Date?'Цей день уже минув':'Ще не час');if(S.cal[v])return toast('Сьогоднішній бонус уже ваш');S.cal[v]=1;const w=I[(new Date(v).getDate()*7)%24];S.inv.push(w.id);save();wins([w])},
+tier:v=>{const t=TR.find(t=>t[0]==v);if(S.tier[v])return;if(S.top<t[0]){ta=t[0]-S.top;return topup()}S.tier[v]=1;S.inv.push(t[1]);save();wins([IT[t[1]]])},claim:v=>{const n=Math.floor(S[v]);if(n<1)return toast('Бонус ще копиться');S[v]-=n;S.bal+=n;toast('+'+f(n)+' зірок');go(V,1)},raf:v=>{if(S.raf[v])return;S.raf[v]=1;toast('Ви берете участь');go(V,1)},
+promo:async()=>{if(NET.on){try{const r=await NET.promo($('#promo').value);if(r!='ok')toast(r=='used'?'Промокод уже використано':'Такого промокоду немає')}catch{toast('Немає звʼязку з сервером')}return}if($('#promo').value.trim().toUpperCase()!='DROPI1X')return toast('Такого промокоду немає');if(S.promo)return toast('Промокод уже використано');S.promo=1;S.bal+=5000;yay();toast('+5 000 зірок');go(V,1)},
+tm:v=>{tm=v;topup();tb();if(v=='GRAM')PAY.prep?.()},ta:v=>{ta=Math.min(1e6,ta+ +v);$('#ta').value=ta;tb()},topgo:async()=>{ta=Math.floor(+$('#ta').value);if(!(ta>0&&ta<=1e6))return toast('Від 1 до 1 000 000');if(PAY.demo)return credit(ta,Math.floor(ta*.05));const e=$('[data-a=topgo]');e.disabled=true;e.textContent='Очікуємо оплату…';await PAY.go(tm,ta);e.disabled=false;e.textContent='Поповнити'}};
+/* ---------- shared bet panel ---------- */
+const MB={up:1,road:10,rocket:10,storm:5,flight:10,house:10,mines:5,bj:10,plinko:10,arena:5},low=(b,v=V)=>b<(MB[v]||1)?(toast('Мінімальна ставка: '+MB[v]+' зірок'),1):0,mnl=(v=V)=>`<p class="mnb num">Мінімальна ставка ${MB[v]} ${s}</p>`;let lb=100;const betp=(a,t,x='')=>`${x}<div class="bet"><img class="st" src="${STAR}" alt=""><input type="number" id="bt" aria-label="Ставка" min="${MB[V]||1}" value="${lb}"><button data-a="bx" data-v="h">½</button><button data-a="bx" data-v="d">2×</button><button data-a="bx" data-v="m">МАКС</button></div>${mnl()}<button class="btn big w" id="gb" data-a="${a}">${t}</button>`;
+const bet=g=>{const b=Math.floor(+$('#bt')?.value);if(!(b>0))return toast('Введіть ставку'),0;if(low(b))return 0;if(!pay(b,g))return 0;lb=b;S.pn[g]=b;save();return b};
+const end=(g,b,w,q)=>{w=Math.floor(w);delete S.pn[g];if(w>0)S.bal+=w;if(w>b){got(w,g);yay();toast('+'+f(w)+' зірок')}else{S.cash+=(b-w)*.01;w?beep(500,.15):boo();if(!q)toast(w?'Повернулося '+f(w)+' зірок':'Цього разу не пощастило')}hud()};
+const seg=(l,cur,a)=>`<div class="seg" style="margin:12px 0 10px">${l.map((x,i)=>`<button class="${i==cur?'on':''}" data-a="${a}" data-v="${i}">${x}</button>`).join('')}</div>`,X2=m=>'×'+(m>=100?f(m):m.toFixed(2).replace('.',','));
+const title=(n,h)=>`<div class="row sp"><button class="back" data-a="go" data-v="games">‹ Назад</button><b style="font:700 16px var(--h)">${n}</b><button class="chip" style="width:44px;padding:0" data-a="help" data-v="${h}" aria-label="Правила">?</button></div>`;
+const wait=ms=>new Promise(r=>setTimeout(r,T(ms)));
+const HP={mines:'Відкривайте клітинки з кристалами й не натрапте на бомбу. З кожною клітинкою множник росте. Забрати виграш можна будь-коли.',plinko:'Куля падає крізь кілочки. Множник комірки, куди вона впаде, множиться на ставку.',bj:'Мета: набрати більше очок, ніж дилер, але не більше 21.<br><br><b>Скільки коштують карти.</b> Від 2 до 10 — за номіналом. J, Q, K — по 10. A — 11 або 1.<br><br><b>Ще</b> — взяти карту. <b>Досить</b> — зупинитися, далі ходить дилер. <b>×2</b> — подвоїти ставку й узяти рівно одну карту.<br><br>Проста порада: маєте 11 або менше — беріть карту, маєте 17 або більше — зупиняйтеся.<br><br>Виграш платить 2 ставки, блекджек (A та 10 одразу) 2,2. За рівних очок перемагає дилер.',house:'На кожному поверсі троє дверей, за одними чекає привид. Підіймайтеся вище або забирайте виграш.',merge:'Киньте в циліндр від 2 до 5 своїх подарунків. З нього вилетить один із двох показаних. Шанси видно до старту.',arena:'Площа вашої зони залежить від ставки. Монета котиться полем, і чия зона під нею зупиниться, той забирає банк.',storm:'Випадає 30 кристалів. Якщо однакових 10 або більше, це виграш. Блискавка може помножити його до ×100.',flight:'Літак збирає множники й ловить бурі, які ділять виграш навпіл. Якщо долетить до смуги, приз ваш.'};
+/* mines */
+let mn={b:0,n:3,o:[],m:[],dead:0};const mm=(k,n)=>{let p=.88;for(let i=0;i<k;i++)p*=(25-i)/(25-n-i);return p};
+/* house */
+let hs={b:0,n:0,r:[],dead:0};const hm=n=>.88*1.5**n;
+/* plinko */
+const PM=[[5,2,1.3,1,.88,.5],[20,4.5,1.8,1.1,.5,.4],[100,9,1.8,.7,.3,.2]],PC=['#ff3d5a','#ff7a2e','#ffb02e','#ffd93d','#58c8ff','#7a6bff'];let pr=1,pb=0;
+/* blackjack */
+let bj={s:0};const deck=()=>{const r='A23456789TJQK',d=[];for(const c of'♠♥♣♦')for(const x of r)d.push(x+c);return d.sort(()=>R()-.5)},pts=h=>{let t=0,a=0;for(const c of h){const v='A'==c[0]?(a++,11):'TJQK'.includes(c[0])?10:+c[0];t+=v}while(t>21&&a--)t-=10;return t};
+const pc=(c,i,h)=>h?`<div class="pc bk" style="--i:${i}"><img src="g/x-coin.webp" alt=""></div>`:`<div class="pc" style="--i:${i};color:${'♥♦'.includes(c[1])?'#d3142f':'#1b1d33'}">${c[0]=='T'?10:c[0]}<i>${c[1]}</i><b>${c[1]}</b></div>`;
+/* merge */
+let mg=[];const mc=()=>{const v=mg.reduce((a,k)=>a+IT[S.inv[k]].p,0)*.85,l=IP.filter(i=>i.p<=v).slice(-4)[0]||IP[0],h=IP.filter(i=>i.p>v*1.25)[0]||IP.at(-1);const p=Math.max(.02,Math.min(.97,(v-l.p)/(h.p-l.p||1)));return{v,l,h,p}};
+/* arena */
+let ar=null;const newAr=()=>{const k=ri(3,4),used=[];ar={st:0,pl:Array.from({length:k},(_,i)=>{let n;do n=pk(N);while(used.includes(n));used.push(n);return{n,b:pk([50,80,100,150,200,300,450]),c:['#35d08a','#ff4f8e','#ffb92e','#1fc2d8'][i],im:['png','kot','zir','pry'][i]}})}};
+const split=(pl,x,y,w,h)=>{if(pl.length==1)return[{...pl[0],x,y,w,h}];const t=pl.reduce((a,p)=>a+p.b,0);let k=1,q=pl[0].b;while(k<pl.length-1&&q+pl[k].b<=t*.62)q+=pl[k++].b;const r=q/t;return w>h?[...split(pl.slice(0,k),x,y,w*r,h),...split(pl.slice(k),x+w*r,y,w*(1-r),h)]:[...split(pl.slice(0,k),x,y,w,h*r),...split(pl.slice(k),x,y+h*r,w,h*(1-r))]};
+const arD=()=>{const t=ar.pl.reduce((a,p)=>a+p.b,0),z=split([...ar.pl].sort((a,b)=>b.b-a.b),0,0,100,100);ar.z=z;return z.map(p=>`<div style="left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%;background:${p.c}"><img src="${p.me?'i/krz.webp':'i/'+p.im+'.webp'}" alt="" style="width:min(74px,62%)"><span class="num">${(p.b/t*100).toFixed(0)} %</span></div>`).join('')+`<img id="ball" src="g/x-coin.webp" alt="" style="left:50%;top:50%">`};
+const arP=()=>{const t=ar.pl.reduce((a,p)=>a+p.b,0);return`<p class="mut num" style="margin:12px 0 2px">Банк <b style="color:#fff">${f(t)}</b> ${s}</p>`+ar.pl.map(p=>`<div class="pl num"><i style="background:${p.c}">${p.n[0]}</i><b>${p.n}</b><span class="mut">${f(p.b)} ${s}</span><b>${(p.b/t*100).toFixed(1).replace('.',',')} %</b></div>`).join('')};
+/* storm */
+const SG=[['i/brl.webp',10.5],['i/kri.webp',5.3],['i/zir.webp',3],['i/alm.webp',1.9],['i/zil.webp',1.4],['i/klv.webp',.9]],SW=[.13,.15,.17,.18,.185,.185],sy=()=>{let r=R();for(let i=0;i<6;i++)if((r-=SW[i])<0)return i;return 5};
+const stormR=()=>{const g=Array.from({length:30},sy),c=SG.map((_,i)=>g.filter(x=>x==i).length);let w=0;const hit=[];c.forEach((n,i)=>{if(n>=10){hit.push(i);w+=SG[i][1]*(n>=14?4:n>=12?2:1)}});const u=R(),l=w&&u<.22?u<.004?100:u<.02?25:u<.07?8:3:1;return{g,hit,w:w*STK,l}};const STK=1;
+/* flight */
+const flR=()=>{let m=1;const ev=[];for(let i=0;i<7;i++){const r=R();if(r<.34){const a=pk([.2,.3,.5,1]);m+=a;ev.push(['+'+String(a).replace('.',','),1])}else if(r<.43){const k=r<.4?2:r<.425?3:5;m*=k;ev.push(['×'+k,1])}else if(r<.68){m/=2;ev.push(['½',0])}else ev.push(['',2])}return{ev,m,ok:R()<FLP}};const FLP=.37;
+/* ---------- pass: 50 levels, 10 points each, 20 points a day at most, new season every month ---------- */
+const ssn=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)},LEFT=()=>{const d=new Date();return Math.ceil((new Date(d.getFullYear(),d.getMonth()+1,1)-d)/864e5)};
+const VCS='sno sol mor ily kaf sni lis frk klc flo prn gmr zoo san kon kot'.split(' '),VGF='chr roz don brg mis stb pod rkt tul cnd mug cac mor gng cuk kub klv shp pch dic kks-2 stk kks shp-2 trt mis-2 zir stb-2 wre'.split(' '),FCS={5:'nft',10:'sno',15:'nft',20:'sol',25:'nft',30:'mor',35:'nft',40:'ily',45:'nft',50:'kaf'},FGF='clv flw chr duk bal roz srd don ldn'.split(' ');
+const VR=(()=>{const a=[];let c=0,g=0;for(let i=1;i<=50;i++)a[i]=i%10==0?{i:'x'+i/10,x:1}:i%3==2&&c<VCS.length?{c:VCS[c++]}:{i:VGF[Math.min(g++,VGF.length-1)]};for(const r of a)if(r)r.v=r.c?C[r.c].p:IT[r.i].p;return a})(),FR=Array.from({length:51},(_,i)=>{if(!i)return null;const r=FCS[i]?{c:FCS[i]}:{i:FGF[(i*2+(i/9|0))%FGF.length]};r.v=r.c?C[r.c].p:IT[r.i].p;return r}),VCN=VR.filter(r=>r?.c).length;
+const PTASK=[['Кейси',3,'Відкрити 3 кейси','pod','cases'],['Ракета',3,'Зіграти 3 рази в Ракету','rkt','rocket'],['Апгрейд',2,'Зробити 2 апгрейди','krn','up'],['Міни',2,'Зіграти 2 рази в Міни','bom','mines'],['Дорога',2,'Зіграти 2 рази на Дорозі','gry','road'],['Plinko',5,'Кинути 5 куль у Plinko','zir','plinko'],['Шторм',3,'Викликати Шторм 3 рази','kri','storm'],['Блекджек',2,'Зіграти 2 рази в Блекджек','klz','bj'],['Особняк',2,'Зайти 2 рази в Особняк','grz','house'],['Рейс',2,'Відправити 2 рейси','rkz','flight']];
+const ensure=()=>{const k=ssn(),d=today();if(S.ps?.k!=k)S.ps={k,xp:0,vip:0,f:{},v:{}};if(S.pd?.d!=d)S.pd={d,got:0,done:{},base:{...S.plays},fr:S.fr.length}};
+const dtasks=()=>{ensure();const n=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5),p=g=>(S.plays[g]||0)-(S.pd.base[g]||0),t=[{id:'in',n:'Зайти в гру',i:'dic',x:5,a:1,b:1,go:'tasks'},{id:'day',n:'Відкрити Подарунок дня',i:'pod',x:5,a:p('День'),b:1,go:'day'}];for(let j=0;j<3;j++){const q=PTASK[(n*3+j)%PTASK.length];t.push({id:'g'+j,n:q[2],i:q[3],x:5,a:p(q[0]),b:q[1],go:q[4]})}t.push({id:'fr',n:'Запросити друга',i:'srd',x:10,a:S.fr.length-S.pd.fr,b:1,go:'ref'});return t};
+const plv=()=>Math.min(50,Math.floor(S.ps.xp/10)),rwd=(r,big)=>r.c?`<img src="c/${r.c}.webp" alt="">`:r.i?im(IT[r.i]):`<img class="ps" src="${STAR}" alt="">`,rwt=r=>r.c?tr(C[r.c].n):r.i?IT[r.i].n:'+'+r.s+' ⭐';
+const give=r=>{if(r.c)S.tk[r.c]=(S.tk[r.c]||0)+1;else if(r.i)S.inv.push(r.i);else S.bal+=r.s};
+M.tasks=()=>{ensure();const p=S.ps,L=plv(),vt=VR.reduce((a,r)=>a+(r?.v||0),0),cell=(r,i,k)=>{const got=p[k][i],lock=i>L||(k=='v'&&!p.vip);return`<button class="pr ${k} ${r.x?'ex':''} ${got?'got':lock?'lk':'rdy'}" data-a="pcl" data-v="${k}${i}" ${got?'disabled':''}>${rwd(r)}<span class="num">${rwt(r)}${r.c?'<small>Кейс</small>':r.x?'<small>Ексклюзив</small>':''}</span>${got?'<em>✓</em>':lock?'<em class="l"></em>':''}</button>`},rdy=[...Array(L)].reduce((a,_,j)=>a+(!p.f[j+1])+(p.vip&&!p.v[j+1]?1:0),0);
+return`<div class="stage" style="background:linear-gradient(90deg,#1c0b45 30%,#1c0b4500),url(g/quest.webp) right/cover;border-color:#b06aff"><b style="font:800 25px/1.1 var(--h)">DROPI1X Pass</b><p class="mut num" style="margin:6px 0 14px;color:#d9cdf5">До оновлення ${LEFT()} дн</p><div class="row"><b class="lvc num">${L}</b><div style="flex:1"><div class="row sp num" style="font-size:14px;font-weight:600;margin-bottom:6px"><span>${L<50?`${p.xp%10} / 10 очок`:'Пас пройдено'}</span><span>Рівень ${L} / 50</span></div><div class="bar"><i style="width:${L<50?p.xp%10*10:100}%"></i></div></div></div></div>
+${p.vip?'<div class="card row" style="margin-top:12px;border-color:#ffd04a;background:linear-gradient(90deg,#5a3a08,var(--p1))"><b style="color:var(--gold);flex:1">VIP-пас активний</b><span class="mut">до кінця місяця</span></div>':`<button class="vpb" data-a="vpi"><img src="i/krz.webp" alt=""><span><b>VIP-пас</b><br>Нагород на ${f(vt)} ${s}</span><span class="price num">500 ${s}</span></button>`}<div class="exs"><b>Ексклюзиви VIP-паса</b><div>${[1,2,3,4,5].map(i=>`<button data-a="show" data-v="x${i}">${im(IT['x'+i])}<span class="num">${i*10}</span></button>`).join('')}</div></div>
+<div class="row sp"><h2>Завдання дня</h2><b class="num" style="color:${S.pd.got>=20?'var(--ok)':'var(--mut)'}">${S.pd.got} / 20</b></div><p class="mut" style="margin:-8px 0 4px;font-size:14px">За день можна пройти не більше 2 рівнів</p>${dtasks().map((t,k)=>{const dn=S.pd.done[t.id],ok=t.a>=t.b;return`<button class="tk" style="padding:12px 14px;margin-top:8px;--c:#4a5280;${dn?'opacity:.6':''}" data-a="ptk" data-v="${t.id}">${im(IT[t.i])}<b>${t.n}<br><small class="mut num">${Math.min(t.a,t.b)} / ${t.b}</small></b><span class="num">${dn?'Готово':ok?'Забрати':'+'+t.x}</span></button>`}).join('')}
+<div class="row sp"><h2>Нагороди</h2>${rdy?`<button class="btn" style="min-height:44px;padding:0 16px" data-a="pall">Забрати все · ${rdy}</button>`:''}</div><div class="pgh"><b>Безкоштовно</b><i></i><b style="color:var(--gold)">VIP</b></div><div class="pgr">${Array.from({length:50},(_,j)=>j+1).map(i=>`${cell(FR[i],i,'f')}<b class="ln num ${i<=L?'on':''}">${i}</b>${cell(VR[i],i,'v')}`).join('')}</div>`};
+const LINK=()=>NET.on?location.origin+'/?r='+S.ref:'dropi1x/ref_'+S.ref,day24=()=>{const l=(S.dg||0)+864e5-Date.now();return l>0?l:0},hms=l=>{const q=Math.ceil(l/1e3);return[q/3600|0,q/60%60|0,q%60].map(x=>String(x).padStart(2,'0')).join(':')};
+const freeN=c=>S.tk[c.id]>0?1:c.id=='day'?(day24()?0:1):0,flab=c=>c.id=='day'?(day24()?`Через <span class="dgt">${hms(day24())}</span>`:'Безкоштовно'):freeN(c)?'Безкоштовно':'За друга';
+setInterval(()=>{const l=day24();document.querySelectorAll('.dgt').forEach(e=>{e.textContent=hms(l)});if(!l&&$('.dgt')&&!busy&&!$('#dlg').open)go(V,1)},1000);
+const refc=()=>{const e=S.fr.reduce((a,x)=>a+x.t,0);return`<div class="card" style="background:var(--p1)"><div class="row"><img src="i/med.webp" alt="" style="width:52px"><span style="flex:1"><b>Запрошуйте друзів</b><br><span class="mut" style="font-size:14px">Кейс Дропі за кожного і 3 % від поповнень</span></span></div><div class="row" style="margin-top:12px;background:#15182a;border-radius:16px;padding:5px 5px 5px 14px"><span class="num" translate="no" style="flex:1;overflow:hidden;text-overflow:ellipsis;font-weight:600">${LINK()}</span><button class="btn" style="padding:0 14px" data-a="rcp">Копіювати</button></div><div class="g3 num" style="margin-top:12px;text-align:center">${[['Друзів',S.fr.length],['Поповнили',f(e)+' '+s],['Ваш дохід',f(e*.03)+' '+s]].map(([a,b])=>`<div><b style="font-size:17px">${b}</b><br><span class="mut" style="font-size:13px">${a}</span></div>`).join('')}</div><div class="g2" style="margin-top:12px"><button class="btn w" data-a="inv5">Запросити</button><button class="btn alt w" data-a="rfc" ${S.rfe>=1?'':'disabled'}>Забрати ${f(S.rfe)} ${s}</button></div></div>`};
+Object.assign(A,{
+ptk:v=>{const t=dtasks().find(t=>t.id==v);if(S.pd.done[v])return;if(t.a<t.b){if(v=='fr')return A.inv5();if(v=='day'){cur='day';cnt=1;return go('case')}return go(t.go)}const x=Math.min(t.x,20-S.pd.got,500-S.ps.xp);if(x<=0)return toast('Ліміт на сьогодні: 2 рівні');const o=plv();S.pd.done[v]=1;S.pd.got+=x;S.ps.xp+=x;save();plv()>o?(yay(),toast('Новий рівень: '+plv())):(beep(900,.12),toast('+'+x+' очок'));go('tasks',1)},
+pcl:v=>{ensure();const k=v[0],i=+v.slice(1),r=(k=='v'?VR:FR)[i];if(S.ps[k][i])return;if(k=='v'&&!S.ps.vip)return A.vpi();if(i>plv())return toast('Спершу дійдіть до рівня '+i);S.ps[k][i]=1;give(r);save();beep(1100,.12);toast(r.c?'Отримано безкоштовний кейс':r.i?'Подарунок в інвентарі':'+'+r.s+' зірок');go('tasks',1);if(r.i)nft(IT[r.i])},
+pall:()=>{ensure();const L=plv();let n=0;for(let i=1;i<=L;i++)for(const k of['f','v'])if(!S.ps[k][i]&&(k=='f'||S.ps.vip)){S.ps[k][i]=1;give((k=='v'?VR:FR)[i]);n++}save();yay();toast('Отримано нагород: '+n);go('tasks',1)},
+vpi:()=>{ensure();const vt=VR.reduce((a,r)=>a+(r?.v||0),0);sheet('VIP-пас',`<div class="row" style="justify-content:center;gap:0"><img src="i/x2.webp" alt="" style="width:92px;margin-right:-22px"><img src="i/x5.webp" alt="" style="width:150px;z-index:1"><img src="i/x4.webp" alt="" style="width:92px;margin-left:-22px"></div><p style="text-align:center;font-size:17px;margin:12px 0">Друга доріжка на 50 рівнів: на кожному подарунок або кейс. Кейсів: ${VCN}. Пʼять ексклюзивних Дропі не випадають у жодному кейсі.</p><p style="text-align:center;font-size:17px;margin:0 0 12px">Нагород на <b class="num">${f(vt)} ${s}</b></b>.</p><p class="mut" style="text-align:center">Діє до кінця місяця. Пройдені рівні відкриються одразу.</p><button class="btn big w" style="margin-top:16px" data-a="vpg">Купити за 500 ${s}</button>`)},
+vpg:()=>{ensure();if(S.ps.vip)return;if(S.bal<500){toast('Не вистачає зірок');ta=500;return topup()}S.bal-=500;S.ps.vip=1;hud();yay();shut();toast('VIP-пас активовано');go('tasks')},
+inv5:()=>{if(NET.on)return A.rcp();const n=pk(N),t=pk([0,50,100,100,250,500,1000]);S.fr.push({n,t});S.tk.nft=(S.tk.nft||0)+1;S.rfe+=t*.03;save();yay();toast(n+' приєднується: +1 Кейс Дропі');go(V,1)},rfc:()=>{const n=Math.floor(S.rfe);if(n<1)return;S.rfe-=n;S.bal+=n;hud();toast('+'+f(n)+' зірок');go(V,1)},
+rcp:async()=>{try{await navigator.clipboard.writeText(LINK());toast('Посилання скопійовано')}catch{toast('Не вдалося скопіювати')}},prt:()=>sheet('Партнерська програма','<img src="i/mdl.webp" alt="" style="width:130px;margin:auto"><p style="text-align:center;font-size:17px;margin-top:10px">Скоро тут зʼявляться умови.</p><button class="btn big w" style="margin-top:16px" data-a="shut">Зрозуміло</button>')});
+
+Object.assign(M,{
+mines:()=>{const k=mn.o.length,dn=!mn.b;return title('Міни','mines')+`<div class="stage" style="background:linear-gradient(#141a3c,#262c5c)"><div class="row sp num" style="margin-bottom:12px"><span>Зараз <b>${X2(k?mm(k,mn.n):1)}</b></span><span>Далі <b style="color:var(--gold)">${X2(mm(k+1,mn.n))}</b></span></div><div class="mg">${Array.from({length:25},(_,i)=>{const o=mn.o.includes(i),bm=mn.m.includes(i),sh=mn.dead||mn.fin;return`<button data-a="mo" data-v="${i}" class="${o?'o':sh?'f':''}" aria-label="Клітинка ${i+1}">${o||sh?`<img src="${bm?'i/bom.webp':'i/alm.webp'}" alt="">`:''}</button>`}).join('')}</div></div>${dn?seg(['3 бомби','5','10','15'],[3,5,10,15].indexOf(mn.n),'mnn')+betp('mst','Почати гру'):`<button class="btn big w" style="margin-top:14px" data-a="mca" ${k?'':'disabled'}>${k?`Забрати ${f(mn.b*mm(k,mn.n))} ${s}`:'Оберіть клітинку'}</button>`}`},
+house:()=>title('Особняк','house')+`<div class="stage hs">${Array.from({length:6},(_,j)=>{const n=5-j,cur=hs.b&&n==hs.n&&!hs.dead,past=hs.r[n];return`<div class="fl ${cur?'cur':''} ${past&&n<hs.n?'ok':''}"><b class="num">${X2(hm(n+1))}</b>${[0,1,2].map(d=>`<button data-a="hd" data-v="${d}" ${cur?'':'disabled'} aria-label="Двері ${d+1}" class="${past?'op':''} ${past&&past.p==d?'me':''}">${past?`<img src="${past.g==d?'i/skl.webp':past.p==d?'g/x-coin.webp':'i/pod.webp'}" alt="">`:''}</button>`).join('')}</div>`}).join('')}</div>${hs.b?`<button class="btn big w" style="margin-top:14px" data-a="hca" ${hs.n?'':'disabled'}>${hs.n?`Забрати ${f(hs.b*hm(hs.n))} ${s}`:'Оберіть двері'}</button>`:betp('hst','Увійти в особняк','<div style="height:14px"></div>')}`,
+plinko:()=>title('Plinko','plinko')+`<div class="stage" style="background:linear-gradient(#10152f,#222a58);padding:14px 10px"><svg id="pk" viewBox="0 0 330 330" style="display:block;overflow:visible">${Array.from({length:10},(_,r)=>Array.from({length:r+3},(_,c)=>`<circle cx="${165+(c-(r+2)/2)*28}" cy="${22+r*27}" r="4.500" fill="#dfe3ff"/>`).join('')).join('')}${Array.from({length:11},(_,i)=>{const k=Math.min(i,10-i);return`<g class="sl" id="sl${i}"><rect x="${165+(i-5)*28-13}" y="288" width="26" height="28" rx="7" fill="${PC[k]}"/><text x="${165+(i-5)*28}" y="306" text-anchor="middle" font-size="${PM[pr][k]>=100?9:10.5}" font-weight="700" fill="#1a1240">${String(PM[pr][k]).replace('.',',')}</text></g>`}).join('')}</svg></div>${seg(['1x','2x','3x'],pr,'prs')}${betp('pgo','Кинути кулю')}`,
+bj:()=>{const pl=bj.s==1,hid=pl;return title('Блекджек','bj')+`<div class="stage bj"><span class="num">Дилер ${bj.d?hid?pts([bj.d[0]]):pts(bj.d):''}</span><div class="hand">${bj.d?bj.d.map((c,i)=>pc(c,i,hid&&i==1)).join(''):pc('A♠',0,1)+pc('A♠',1,1)}</div><p id="bjm">${bj.t||'Зробіть ставку'}</p>${pl?'<p style="font-size:14px;font-weight:500">Підійдіть ближче до 21, ніж дилер</p>':''}<div class="hand">${bj.p?bj.p.map((c,i)=>pc(c,i)).join(''):pc('A♠',0)+pc('K♥',1)}</div><span class="num">Ви ${bj.p?pts(bj.p):''}</span></div>${pl?`<div class="row" style="margin-top:14px"><button class="btn big" style="flex:1;padding:0" data-a="bh">Ще</button><button class="btn big alt" style="flex:1;padding:0" data-a="bs">Досить</button><button class="btn big red" style="flex:1;padding:0" data-a="bd" ${bj.p.length==2&&S.bal>=bj.b?'':'disabled'}>×2</button></div>`:betp('bst','Роздати','<div style="height:14px"></div>')}`},
+merge:()=>{const c=mg.length>1?mc():null;return title('Злиття','merge')+`<div class="stage mrg"><img id="hat" src="i/kpm.webp" alt=""><div class="row" style="justify-content:center;flex-wrap:wrap;min-height:70px">${[0,1,2,3,4].map(i=>`<button data-a="mgx" data-v="${i}" aria-label="Слот ${i+1}">${mg[i]!=null?im(IT[S.inv[mg[i]]]):'+'}</button>`).join('')}</div>${c?`<div class="g2" style="margin-top:14px">${[[c.h,c.p],[c.l,1-c.p]].map(([i,p])=>`<div class="it" style="--c:${i.r[2]};text-align:center">${im(i,'style="width:84px"')}<span>${i.n}</span><b class="num">${(p*100).toFixed(1).replace('.',',')} %</b></div>`).join('')}</div>`:'<p style="text-align:center;margin-top:14px">Оберіть від 2 до 5 подарунків</p>'}</div><button class="btn big w" id="mgo" style="margin-top:14px" data-a="mgo" ${c?'':'disabled'}>${c?`Злити на ${f(c.v/.85)} ${s}`:'Злити'}</button><h2>Ваші подарунки</h2><div class="g3">${S.inv.map((i,k)=>item(IT[i],`data-a="mga" data-v="${k}"`)).map((h,k)=>mg.includes(k)?h.replace('class="it"','class="it sel"'):h).join('')||'<span class="mut">Інвентар порожній</span>'}</div>`},
+arena:()=>{if(!ar)newAr();return title('Арена','arena')+`<div class="stage arn" id="arn">${arD()}</div>${ar.st?'':betp('ago','Зайти на арену','<div style="height:14px"></div>')}<div id="arp">${arP()}</div>`},
+storm:()=>title('Шторм','storm')+`<div class="stage" style="background:linear-gradient(#15112f,#39275f)"><div class="stm" id="stm">${Array.from({length:30},()=>`<div><img src="${SG[sy()][0]}" alt=""></div>`).join('')}</div><p id="sw" class="num" style="text-align:center;font:800 24px var(--h);height:32px;margin-top:10px"></p></div><div class="x num" style="margin:12px 0 10px;font-size:14px">${SG.map(g=>`<span class="chip row" style="gap:5px;padding:0 11px"><img src="${g[0]}" alt="" style="width:26px">×${String(g[1]).replace('.',',')}</span>`).join('')}</div>${betp('sgo','Крутити')}`,
+flight:()=>title('Рейс','flight')+`<div class="stage flt" id="flt"><i class="sun"></i><i class="cd a"></i><i class="cd b"></i><div class="sea"></div><div class="isl"></div><b class="num" id="fm">×1,00</b><div id="pln"><img src="g/x-pl3.webp" alt="Літак"><i></i></div></div>${betp('fgo','Злетіти','<div style="height:14px"></div>')}`,
+album:()=>{const n=I.filter(i=>S.seen[i.id]).length;return back('me')+`<div class="card"><div class="row sp"><h3>Альбом DROPI1X</h3><b class="num">${n} / ${I.length}</b></div><div class="bar" style="margin-top:12px"><i style="width:${n/I.length*100}%"></i></div></div>${RR.map((r,j)=>`<h2 style="font-size:17px"><i class="dot" style="display:inline-block;width:11px;height:11px;background:${r[2]};margin-right:8px"></i>${r[1]}</h2><div class="g3">${I.filter(i=>i.r==r).map(i=>item(i,`data-a="show" data-v="${i.id}"`)).map((h,k)=>S.seen[I.filter(i=>i.r==r)[k].id]?h:h.replace('class="it"','class="it no"')).join('')}</div>`).join('')}`}
+});
+Object.assign(A,{
+bx:v=>{const e=$('#bt');if(e)e.value=lb=Math.max(MB[V]||1,Math.floor(v=='h'?e.value/2:v=='d'?Math.min(S.bal,e.value*2):S.bal))},help:v=>sheet('Як грати',`<p style="font-size:17px">${HP[v]}</p><button class="btn big w" style="margin-top:18px" data-a="shut">Зрозуміло</button>`),shut:()=>shut(),show:v=>nft(IT[v]),
+mnn:v=>{mn={b:0,n:[3,5,10,15][v],o:[],m:[]};go('mines',1)},mst:()=>{const b=bet('Міни');if(!b)return;const a=[...Array(25).keys()].sort(()=>R()-.5);mn={b,n:mn.n,o:[],m:a.slice(0,mn.n),dead:0};go('mines',1)},
+mo:v=>{v=+v;if(!mn.b||mn.o.includes(v))return;mn.o.push(v);if(mn.m.includes(v)){const b=mn.b;mn.b=0;mn.dead=1;end('Міни',b,0)}else{beep(500+mn.o.length*60,.1);if(mn.o.length==25-mn.n)return A.mca()}go('mines',1)},mca:()=>{const b=mn.b;if(!b||!mn.o.length)return;mn.b=0;mn.fin=1;end('Міни',b,b*mm(mn.o.length,mn.n));go('mines',1)},
+hst:()=>{const b=bet('Особняк');if(!b)return;hs={b,n:0,r:[],dead:0};go('house',1)},hd:v=>{if(!hs.b)return;const g=ri(0,2);hs.r[hs.n]={p:+v,g};if(g==v){const b=hs.b;hs.b=0;hs.dead=1;end('Особняк',b,0)}else{hs.n++;beep(420+hs.n*70,.12);if(hs.n==6)return A.hca()}go('house',1)},hca:()=>{const b=hs.b;if(!b||!hs.n)return;hs.b=0;end('Особняк',b,b*hm(hs.n));go('house',1)},
+prs:v=>{if(pb)return;pr=+v;go('plinko',1)},pgo:()=>{if(pb>7)return;const b=bet('Plinko');if(!b)return;pb++;let k=0;const P=[[165,0]];for(let r=0;r<10;r++){const d=R()<.5?0:1;P.push([165+(k-r/2)*28,22+r*27-11]);k+=d}const x=165+(k-5)*28;P.push([x,284]);const m=PM[pr][Math.min(k,10-k)],e=document.createElementNS('http://www.w3.org/2000/svg','image');e.setAttribute('href','g/x-ball.webp');e.setAttribute('width',26);e.setAttribute('height',26);$('#pk').append(e);const t0=performance.now(),D=T(2300);let li=0;const st=()=>{const q=Math.min(1,(performance.now()-t0)/D)*11,i=Math.min(10,q|0),u=q-i,a=P[i],c=P[i+1];if(i>li){li=i;beep(700+i*25,.03,'sine',.03)}e.setAttribute('x',a[0]+(c[0]-a[0])*u-13);e.setAttribute('y',a[1]+(c[1]-a[1])*u*u-Math.sin(u*Math.PI)*7*(i>0)-13);if(q<11)return requestAnimationFrame(st);pb--;$('#sl'+k)?.animate([{transform:'translateY(7px)'},{transform:'none'}],{duration:T(350)});const w=b*m;setTimeout(()=>e.remove(),T(250));end('Plinko',b,w,1);if(m<1)toast(X2(m)+' · '+f(w)+' зірок')};st()},
+bst:()=>{const b=bet('Блекджек');if(!b)return;const d=deck();bj={s:1,b,k:d,p:[d.pop(),d.pop()],d:[d.pop(),d.pop()],t:'Ваш хід'};if(pts(bj.p)==21)return A.bs();go('bj',1)},bh:()=>{if(bj.s!=1||busy)return;bj.p.push(bj.k.pop());beep(520,.06);if(pts(bj.p)>=21)return A.bs();go('bj',1)},bd:()=>{if(bj.s!=1||busy||S.bal<bj.b)return;S.bal-=bj.b;S.spent+=bj.b;bj.b*=2;S.pn['Блекджек']=bj.b;bj.p.push(bj.k.pop());A.bs()},
+bs:async()=>{if(bj.s!=1||busy)return;busy=1;const j=bj;j.s=2;j.t='Хід дилера';const re=()=>{if(V=='bj'){$('#m').innerHTML=M.bj();$('#gb')?.setAttribute('disabled','')}};re();const p=pts(j.p),nat=p==21&&j.p.length==2;if(p<=21&&!nat)while(pts(j.d)<17){await wait(700);j.d.push(j.k.pop());beep(460,.06);re()}await wait(500);const d=pts(j.d),dn=d==21&&j.d.length==2;let w=0;if(p>21)j.t='Перебір';else if(nat&&!dn){w=2.2;j.t='Блекджек!'}else if(d>21||p>d){w=2;j.t='Ви виграли'}else j.t='Дилер виграв';j.s=0;busy=0;end('Блекджек',j.b,j.b*w,1);if(V=='bj')go('bj',1)},
+mga:v=>{if(busy)return;v=+v;const k=mg.indexOf(v);k>=0?mg.splice(k,1):mg.length<5?mg.push(v):toast('Не більше пʼяти');go('merge',1)},mgx:v=>{if(!busy&&mg[v]!=null){mg.splice(v,1);go('merge',1)}},mgo:async()=>{if(busy||mg.length<2)return;busy=1;const c=mc(),w=R()<c.p?c.h:c.l,t=c.v/.85;S.inv=S.inv.filter((_,k)=>!mg.includes(k));S.inv.push(w.id);S.seen[w.id]=1;S.games++;S.spent+=t;S.plays['Злиття']=(S.plays['Злиття']||0)+1;if(w.p>t)got(w.p,w.n);mg=[];upA=null;save();$('#mgo').disabled=true;$('#mgo').textContent='Чаклуємо…';ticks(1800);const h=$('#hat');await(h?h.animate([{transform:'none'},{transform:'rotate(-14deg) scale(1.06)'},{transform:'rotate(14deg) scale(1.1)'},{transform:'rotate(-18deg) scale(1.15)'},{transform:'rotate(18deg) scale(1.2)'},{transform:'none'}],{duration:T(1900)}).finished.catch(()=>{}):wait(1900));busy=0;wins([w])},
+ago:async()=>{if(busy||ar.st)return;const b=bet('Арена');if(!b)return;busy=1;const a=ar;a.st=1;a.pl.push({n:'Ви',b,c:'#5b7cff',me:1});go('arena',1);await wait(900);const tx=R(),ty=R(),W=ar.z.find(z=>tx*100>=z.x&&tx*100<z.x+z.w&&ty*100>=z.y&&ty*100<z.y+z.h)||ar.z[0],fx=(R()<.5?-1:1),fy=(R()<.5?-1:1),ux=fx*(2*ri(2,3))+(R()<.5?tx:-tx),uy=fy*(2*ri(2,3))+(R()<.5?ty:-ty),tri=u=>{u=((u%2)+2)%2;return u>1?2-u:u},t0=performance.now(),D=T(5200);await new Promise(r=>{const st=()=>{const q=Math.min(1,(performance.now()-t0)/D),e=1-(1-q)**3,B=$('#ball');if(B){B.style.left=tri(.5+(ux-.5)*e)*100+'%';B.style.top=tri(.5+(uy-.5)*e)*100+'%'}q<1?requestAnimationFrame(st):r()};st()});const bank=a.pl.reduce((x,p)=>x+p.b,0);busy=0;end('Арена',b,W.me?bank*.9:0,1);if(!W.me)toast(W.n+' забирає банк '+f(bank));await wait(2300);if(ar==a){newAr();if(V=='arena')go('arena',1)}},
+sgo:async()=>{if(busy)return;const b=bet('Шторм');if(!b)return;busy=1;$('#gb').disabled=true;const r=stormR(),G=$('#stm');$('#sw').textContent='';[...G.children].forEach((c,i)=>c.animate([{transform:'none'},{transform:'translateY(420px)'}],{duration:T(260),delay:T(i%6*30),fill:'both'}));await wait(420);G.innerHTML=r.g.map(x=>`<div class="${r.hit.includes(x)?'hit':''}"><img src="${SG[x][0]}" alt=""></div>`).join('');[...G.children].forEach((c,i)=>c.animate([{transform:'translateY(-420px)'},{transform:'translateY(8px)',offset:.8},{transform:'none'}],{duration:T(480),delay:T(i%6*70+(4-(i/6|0))*55),fill:'both',easing:'ease-in'}));for(let i=0;i<6;i++)setTimeout(()=>beep(260+i*40,.05),T(480+i*70));await wait(1250);G.classList.add('sh');const w=$('#sw');if(r.w&&w){w.textContent=X2(r.w);if(r.l>1){await wait(600);G.parentNode.animate([{filter:'brightness(3)'},{filter:'none'}],{duration:T(500)});beep(90,.4,'sawtooth',.08);w.textContent=`⚡ ${X2(r.w)} × ${r.l} = ${X2(r.w*r.l)}`}}else if(w)w.textContent='';await wait(500);busy=0;end('Шторм',b,b*r.w*r.l,!r.w);G.classList.remove('sh');const g=$('#gb');if(g)g.disabled=false},
+fgo:async()=>{if(busy)return;const b=bet('Рейс');if(!b)return;busy=1;go('flight',1);$('#gb').disabled=true;const r=flR(),F=$('#flt'),p=$('#pln');let m=1;F.classList.add('go');for(let i=0;i<7;i++){const[t,k]=r.ev[i],y=[34,56,44,26,50,38,46][i];if(k<2){const e=document.createElement('span');e.textContent=t;e.className=k?'':'bad';e.style.top=y+4+'%';F.append(e);e.animate([{left:'110%'},{left:'42%'}],{duration:T(720),fill:'forwards'});setTimeout(()=>{e.remove();beep(k?700+i*60:180,.12)},T(720))}p.style.top=y+'%';p.style.transform=`rotate(${k==0?9:-5}deg)`;await wait(720);if(t){if(t[0]=='+')m+=+t.slice(1).replace(',','.');else if(t=='½')m/=2;else m*=+t.slice(1);if($('#fm'))$('#fm').textContent=X2(m)}}if(r.ok)F.classList.add('land');p.style.top=r.ok?'62%':'92%';p.style.transform=r.ok?'none':'rotate(38deg)';await wait(1000);F.classList.remove('go');busy=0;end('Рейс',b,r.ok?b*r.m:0,1);if(!r.ok)toast('Літак не дотягнув до смуги');const g=$('#gb');if(g)g.disabled=false},
+stk:()=>{const n=stkv();sheet('Стейкінг',`<p>Зірки приносять 2,5 % на добу. Забрати їх можна будь-коли.</p><p class="num" style="font:800 30px var(--h);text-align:center;margin:18px 0">${f(n)} ${s}</p><div class="g2"><button class="btn big w" data-a="stin">Покласти 1 000</button><button class="btn big alt w" data-a="stout" ${n>=1?'':'disabled'}>Забрати</button></div>`)},stin:()=>{if(S.bal<1000)return toast('Не вистачає зірок');S.stk={n:stkv()+1000,t:Date.now()};S.bal-=1000;hud();A.stk()},stout:()=>{S.bal+=Math.floor(stkv());S.stk={n:0,t:0};hud();A.close()},
+vip:()=>sheet('VIP-клуб',LVL.map(([n,v,c])=>`<div class="pl num"><i style="background:${c}"></i><b>${n}</b><b style="color:${S.spent>=v?'var(--ok)':'var(--mut)'}">${S.spent>=v?'Відкрито':f(v)+' '+s}</b></div>`).join('')),srt:()=>{sr=!sr;go('cases',1)},
+ptb:v=>{ptb=v;$('#pst').innerHTML=pst()},look:()=>sheet('Оформлення',lookv()),lkb:v=>{S.bn=v;lkd()},lka:v=>{S.avt=v;lkd()},lkf:v=>{S.fr2=v;lkd()},lks:()=>{lkd();shut()},set:()=>sheet('Налаштування',`<p class="mut" style="margin-bottom:8px">Мова</p><div style="display:grid;gap:8px" translate="no">${LG.map(([k,n])=>`<button class="pl" style="margin:0;min-height:52px;${S.lang==k?'border-color:#8f7bff;background:#34356a':''}" data-a="lng" data-v="${k}"><span style="flex:1;text-align:left;font-weight:700">${n}</span>${S.lang==k?'<b style="color:var(--ok)">✓</b>':''}</button>`).join('')}</div><div class="row sp" style="margin:18px 0"><b>Звук</b><button class="chip ${S.snd?'on':''}" data-a="ssn">${S.snd?'Увімкнено':'Вимкнено'}</button></div><button class="btn big alt w" data-a="rst">Почати спочатку</button>${S.pid?`<p class="mut num" style="text-align:center;margin-top:14px">ID гравця: ${S.pid}</p>`:''}`),ssn:()=>{S.snd^=1;save();A.set()},lng:v=>{S.lang=v;save();location.reload()},rst:()=>sheet('Почати спочатку?',`<p class="mut">Баланс, подарунки й альбом буде скинуто.</p><button class="btn big red w" style="margin-top:16px" data-a="rsk">Скинути все</button>`),rsk:()=>{const l=S.lang;try{localStorage.dropi1x=JSON.stringify({lang:l,pid:S.pid,adj:S.adj,paid:S.paid})}catch{}location.reload()},
+reff:()=>go('ref'),bcs:()=>{shut();cur='san';cnt=1;go('case')},fnd:()=>{find=find==null?'':null;go('cases',1);$('#q')?.focus()}});
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a]?.(b.dataset.v)});document.addEventListener('input',e=>{if(e.target.id=='ups'){upS=Math.max(0,Math.floor(+e.target.value)||0);const p=chance();$('#arc').setAttribute('stroke-dasharray',p+' 100');$('#arc').setAttribute('transform',`rotate(${90-p*1.8} 150 150)`);$('#upc').textContent=p.toFixed(1).replace('.',',')+' %';$('#upgo').disabled=!p;$('#upgo').textContent=p?'Покращити':'Оберіть ставку і ціль'}if(e.target.id=='bt')lb=Math.max(1,Math.floor(+e.target.value)||1);if(e.target.id=='q'){find=e.target.value;$('#cl').innerHTML=clist()}if(e.target.id=='ta'){ta=+e.target.value||0;tb()}});
+$('#dlg').addEventListener('click',e=>{if(e.target.id=='dlg')A.close()});
+setInterval(()=>{const b=$('#ban');if(b&&!calm&&!$('#dlg').open){const w=b.clientWidth+10,i=Math.round(b.scrollLeft/w);b.scrollTo({left:(i+1)%3*w,behavior:'smooth'})}},5000);document.addEventListener('scroll',e=>{if(e.target.id=='ban'){const i=Math.round(e.target.scrollLeft/(e.target.clientWidth+10));[...$('#dts').children].forEach((d,k)=>d.classList.toggle('on',k==i))}},true);
+PAY.init?.({toast,open:topup,close:shut,refresh:tb,has:id=>!!S.paid?.[id],credit:l=>{S.paid??={};let n=0,b=0;for(const o of l)if(!S.paid[o.id]){S.paid[o.id]=1;n+=o.stars;b+=o.bonus}if(n)credit(n,b)}});
+NET.init?.({state:()=>S,online:n=>{$('#on').textContent=f(n)},pid:p=>{if(S.pid!=p){S.pid=p;S.adj=0;save()}},restore:s=>{S=s;try{localStorage.dropi1x=JSON.stringify(s)}catch{}location.reload()},
+apply:l=>{let m='';for(const{id,t,v}of l){if(id<=(S.adj||0))continue;S.adj=id;if(t=='set'){S.bal=+v;m='Баланс оновлено'}else if(t=='add'){S.bal=Math.max(0,S.bal+ +v);m=+v>0?'+'+f(+v)+' зірок':'Баланс оновлено'}else if(t=='gift'&&IT[v]){S.inv.push(v);m='Вам подарунок: '+IT[v].n}else if(t=='case'&&C[v]){S.tk[v]=(S.tk[v]||0)+1;m='Отримано безкоштовний кейс'}else if(t=='vip'){ensure();S.ps.vip=1;m='VIP-пас активовано'}else if(t=='friend'){S.fr.push({n:v,t:0});S.tk.nft=(S.tk.nft||0)+1;m=v+' приєднується: +1 Кейс Дропі'}else if(t=='reset'){save();return A.rsk()}}hud();if(m)toast(m);if(!busy&&!rd.bet&&!mn.b&&!hs.b&&!bj.s&&!$('#dlg').open&&document.activeElement?.tagName!='INPUT')go(V,1)}});
+$('#bst').innerHTML=s;$('#av').src=avs();$('#snow').innerHTML=Array.from({length:9},()=>`<i style="left:${R()*100}%;animation-duration:${9+R()*12}s;animation-delay:-${R()*20}s"></i>`).join('');
+go('games');rtick();
+}</script></body></html>
