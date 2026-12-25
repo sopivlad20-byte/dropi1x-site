@@ -40,11 +40,12 @@ export const wallet = async (env, user) => {
     env.DB.prepare('SELECT 1 FROM spends WHERE user_id=? AND item=?').bind(user.id, passItem()),
     env.DB.prepare("SELECT coalesce(sum(CAST(substr(item_id,7) AS INTEGER)),0) AS n FROM orders WHERE user_id=? AND status='paid' AND substr(item_id,1,6)='topup_'").bind(user.id),
   ]);
- return {
-  id: user.id, nick: nick(user, id), pay: true, pass: pass.results.length > 0, topped: top.results[0].n,
-  ref: { friends: ref.results[0].friends, stars: ref.results[0].stars, income: ref.results[0].stars * REF_PERCENT / 100 },
-  balance: await balanceOf(env.DB, user.id), history: await history(env.DB, user.id, false),
-  admin: isAdmin(env, user), withdraw: true, tonPerStar: NANO_PER_STAR / 1e9,
+  return {
+    id: user.id, nick: nick(user, id), pay: true, pass: pass.results.length > 0, topped: top.results[0].n,
+    ref: { friends: ref.results[0].friends, stars: ref.results[0].stars, income: ref.results[0].stars * REF_PERCENT / 100 },
+    balance: await balanceOf(env.DB, user.id), history: await history(env.DB, user.id, false),
+    admin: isAdmin(env, user), withdraw: true, tonPerStar: NANO_PER_STAR / 1e9,
+  };
 };
   };
 };
