@@ -1,13 +1,13 @@
-// DROPI1X: закритий тест. Вхід, подарунок дня, оплата фіксованих товарів. Без балансу, ставок і платних кейсів.
+// DROPI1X: закритий тест. Вхід, подарунок дня, демо оплати без списання. Без балансу, ставок і платних кейсів.
 import { verifyInitData } from './telegram.js';
 import { HTML, APP } from './page.js';
 import CLIENT from './payments.client.txt';
-import { PRODUCTS, createInvoice, createTon, verifyTon, orderStatus, webhook } from './payments.js';
+import { PRODUCTS, createInvoice, orderStatus, live, webhook } from './payments.js';
 
 const DAY = 86400, SITE = 'https://sopivlad20-byte.github.io';
 const HEAD = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex',
-  'Content-Security-Policy': "default-src 'none'; script-src 'self' https://telegram.org https://cdn.jsdelivr.net; style-src 'unsafe-inline'; connect-src 'self' https:; img-src https: data:; font-src https:; base-uri 'none'; form-action 'none'; frame-ancestors https://web.telegram.org https://*.telegram.org",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self' https://telegram.org; style-src 'unsafe-inline'; connect-src 'self'; img-src https://sopivlad20-byte.github.io; base-uri 'none'; form-action 'none'; frame-ancestors https://web.telegram.org https://*.telegram.org",
 };
 const json = (data, status = 200) => Response.json(data, { status, headers: { ...HEAD, 'Cache-Control': 'no-store' } });
 const text = (body, type) => new Response(body, { headers: { ...HEAD, 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-cache' } });
@@ -20,8 +20,7 @@ const cors = (req, res) => {
   return r;
 };
 const PAY = {
-  '/api/payments/stars/create-invoice': createInvoice, '/api/payments/ton/create-order': createTon,
-  '/api/payments/ton/verify': verifyTon, '/api/payments/status': orderStatus,
+  '/api/payments/stars/create-invoice': createInvoice, '/api/payments/status': orderStatus,
 };
 
 // Випадковий предмет із вагами, рахує лише сервер.
@@ -52,7 +51,7 @@ async function profile(db, user, now) {
   ]);
   const me = p.results[0], has = new Set(own.results.map(o => o.item_id));
   return { demo: true, player: { id: me.id, name: me.name }, dailyIn: Math.max(0, me.daily_at + DAY - now), inventory: inv.results,
-    products: Object.entries(PRODUCTS).map(([id, x]) => ({ id, title: x.title, stars: x.stars, ton: Number(x.nano) / 1e9, owned: has.has(id) })) };
+    products: Object.entries(PRODUCTS).map(([id, x]) => ({ id, title: x.title, stars: x.stars, owned: has.has(id) })) };
 }
 
 // Безкоштовний подарунок дня. Обидва запити в одній транзакції: двічі забрати не можна.
@@ -68,20 +67,16 @@ async function daily(db, user, now) {
   return upd.meta.changes ? json({ ...me, win: { id: win.id, name: win.name, rarity: win.rarity } }) : json({ ...me, error: 'too_early' }, 409);
 }
 
-async function route(req, env, { origin, pathname }) {
+async function route(req, env, { pathname }) {
   const r = `${req.method} ${pathname}`;
   if (r === 'GET /') return text(HTML, 'text/html');
   if (r === 'GET /app.js') return text(APP, 'text/javascript');
   if (r === 'GET /payments.js') return text(CLIENT, 'text/javascript');
-  if (r === 'GET /tonconnect-manifest.json') {
-    const res = json({ url: origin, name: 'DROPI1X', iconUrl: SITE + '/dropi1x-site/logo.png' });
-    res.headers.set('Access-Control-Allow-Origin', '*');
-    return res;
-  }
   if (r === 'GET /api/health') {
     await env.DB.prepare('SELECT count(*) FROM orders').first();
-    return json({ ok: true });
+    return json({ ok: true, payments: live(env) ? 'live' : 'demo' });
   }
+  if (r === 'GET /api/products') return json({ products: Object.entries(PRODUCTS).map(([id, x]) => ({ id, title: x.title, stars: x.stars })) });
   if (req.method === 'OPTIONS' && pathname.startsWith('/api/')) return new Response(null, { status: 204, headers: HEAD });
   if (req.method !== 'POST') return json({ error: 'not_found' }, 404);
   if (Number(req.headers.get('Content-Length')) > 65536) return json({ error: 'too_large' }, 413);
