@@ -54,5 +54,5 @@ export async function findPayment(env, order, receiver) {
     if (j.result.length < 100 || last.utime < order.created - 60) return null;
     next = `&lt=${last.transaction_id.lt}&hash=${encodeURIComponent(last.transaction_id.hash)}`;
   }
-  return null;
+  throw Error('забагато транзакцій, перевірено не всі'); // «не знайдено» тут було б неправдою
 }

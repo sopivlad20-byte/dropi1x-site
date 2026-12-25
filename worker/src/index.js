@@ -2,12 +2,14 @@
 import { verifyInitData } from './telegram.js';
 import { HTML, APP } from './page.js';
 import CLIENT from './payments.client.txt';
+import { ADMIN_HTML, ADMIN_APP } from './admin.js';
+import { balanceOf, wallet, withdraw, admin, isAdmin } from './ledger.js';
 import { PRODUCTS, createInvoice, createTon, verifyTon, orderStatus, webhook, live } from './payments.js';
 
 const DAY = 86400, SITE = 'https://sopivlad20-byte.github.io';
 const HEAD = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex',
-  'Content-Security-Policy': "default-src 'none'; script-src 'self' https://telegram.org https://cdn.jsdelivr.net; style-src 'unsafe-inline'; connect-src 'self' https:; img-src https: data:; font-src https:; base-uri 'none'; form-action 'none'; frame-ancestors https://web.telegram.org https://*.telegram.org",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self' https://telegram.org https://cdn.jsdelivr.net; style-src 'unsafe-inline'; connect-src 'self' https:; img-src https: data:; font-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors https://web.telegram.org https://*.telegram.org",
 };
 const json = (data, status = 200) => Response.json(data, { status, headers: { ...HEAD, 'Cache-Control': 'no-store' } });
 const text = (body, type) => new Response(body, { headers: { ...HEAD, 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-cache' } });
@@ -22,7 +24,9 @@ const cors = (req, res) => {
 const PAY = {
   '/api/payments/stars/create-invoice': createInvoice, '/api/payments/ton/create-order': createTon,
   '/api/payments/ton/verify': verifyTon, '/api/payments/status': orderStatus,
+  '/api/wallet': wallet, '/api/withdraw': withdraw,
 };
+const ADMIN = '/api/admin/';
 
 // Випадковий предмет із вагами, рахує лише сервер.
 const pick = items => {
@@ -48,11 +52,11 @@ async function profile(db, user, now) {
     db.prepare(`INSERT INTO players(tg_id,name,created_at,seen_at) VALUES(?1,?2,?3,?3)
       ON CONFLICT(tg_id) DO UPDATE SET name=excluded.name, seen_at=excluded.seen_at RETURNING tg_id AS id, name, daily_at`).bind(user.id, user.name, now),
     db.prepare('SELECT i.id, i.name, i.rarity, count(*) AS n FROM inventory v JOIN items i ON i.id=v.item_id WHERE v.tg_id=? GROUP BY i.id ORDER BY i.weight, i.id').bind(user.id),
-    db.prepare("SELECT item_id, count(*) AS n FROM orders WHERE user_id=? AND status='paid' GROUP BY item_id").bind(user.id),
+    db.prepare("SELECT DISTINCT item_id FROM orders WHERE user_id=? AND status='paid'").bind(user.id),
   ]);
   const me = p.results[0], has = new Set(own.results.map(o => o.item_id));
   return { demo: true, player: { id: me.id, name: me.name }, dailyIn: Math.max(0, me.daily_at + DAY - now), inventory: inv.results,
-    balance: own.results.reduce((a, o) => a + (PRODUCTS[o.item_id]?.credit || 0) * o.n, 0),
+    balance: await balanceOf(db, user.id),
     products: Object.entries(PRODUCTS).filter(([, x]) => !x.credit).map(([id, x]) => ({ id, title: x.title, stars: x.stars, ton: Number(x.nano) / 1e9, owned: has.has(id) })) };
 }
 
@@ -71,7 +75,10 @@ async function daily(db, user, now) {
 
 async function route(req, env, { origin, pathname }) {
   const r = `${req.method} ${pathname}`;
-  if (r === 'GET /') return text(HTML, 'text/html');
+  // «/» віддає основну гру зі статичних файлів (build.mjs); тестова сторінка лишилася на /test
+  if (r === 'GET /' || r === 'GET /test') return text(HTML, 'text/html');
+  if (r === 'GET /admin') return text(ADMIN_HTML, 'text/html');
+  if (r === 'GET /admin.js') return text(ADMIN_APP, 'text/javascript');
   if (r === 'GET /app.js') return text(APP, 'text/javascript');
   if (r === 'GET /payments.js') return text(CLIENT, 'text/javascript');
   if (r === 'GET /tonconnect-manifest.json') {
@@ -88,10 +95,12 @@ async function route(req, env, { origin, pathname }) {
   if (req.method !== 'POST') return json({ error: 'not_found' }, 404);
   if (Number(req.headers.get('Content-Length')) > 65536) return json({ error: 'too_large' }, 413);
   if (pathname === '/api/telegram/webhook') return json(await webhook(req, env));
-  const pay = Object.hasOwn(PAY, pathname) && PAY[pathname];
+  const adm = pathname.startsWith(ADMIN) && Object.hasOwn(admin, pathname.slice(ADMIN.length)) && admin[pathname.slice(ADMIN.length)];
+  const pay = adm || Object.hasOwn(PAY, pathname) && PAY[pathname];
   if (!pay && pathname !== '/api/me' && pathname !== '/api/daily') return json({ error: 'not_found' }, 404);
   const { user, error } = await login(req, env);
   if (error) return error;
+  if (adm && !isAdmin(env, user)) return json({ error: 'forbidden' }, 403);
   if (pay) {
     const b = await req.json().catch(() => null);
     return b && typeof b === 'object' ? json(await pay(env, user, b)) : json({ error: 'json' }, 400);

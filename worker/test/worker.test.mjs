@@ -15,11 +15,11 @@ const sign = (user, date = Math.floor(Date.now() / 1000), token = TOKEN) => {
 };
 const make = async (bindings, outboundService) => {
   const mf = new Miniflare({
-    modules: ['index.js', 'telegram.js', 'page.js', 'payments.js', 'ton.js', 'payments.client.txt'].map(f => ({ type: f.endsWith('.txt') ? 'Text' : 'ESModule', path: '/src/' + f, contents: fs.readFileSync(new URL('src/' + f, D), 'utf8') })),
+    modules: ['index.js', 'telegram.js', 'page.js', 'payments.js', 'ton.js', 'ledger.js', 'admin.js', 'payments.client.txt'].map(f => ({ type: f.endsWith('.txt') ? 'Text' : 'ESModule', path: '/src/' + f, contents: fs.readFileSync(new URL('src/' + f, D), 'utf8') })),
     modulesRoot: '/src', compatibilityDate: '2026-01-01', d1Databases: ['DB'], bindings, ...(outboundService && { outboundService }),
   });
   const db = await mf.getD1Database('DB');
-  for (const f of ['0001_init.sql', '0002_demo_items.sql', '0003_orders.sql', '0004_one_paid.sql'])
+  for (const f of ['0001_init.sql', '0002_demo_items.sql', '0003_orders.sql', '0004_one_paid.sql', '0005_withdrawals.sql'])
     for (const s of fs.readFileSync(new URL('migrations/' + f, D), 'utf8').split(/;\n/)) if (s.trim()) await db.prepare(s).run();
   return { mf, db, call: (path, init, body) => mf.dispatchFetch('http://x' + path, { method: 'POST', headers: init ? { Authorization: 'tma ' + init } : {}, body: body && JSON.stringify(body) }) };
 };
@@ -149,7 +149,7 @@ test('оплата Stars і TON', async t => {
   assert.equal(evil.headers.get('Access-Control-Allow-Origin'), null);
   const js = await (await mf.dispatchFetch('http://x/payments.js')).text();
   new Function(js);
-  assert.equal(fs.readFileSync(new URL('schema.sql', D), 'utf8'), ['0003_orders.sql', '0004_one_paid.sql'].map(f => fs.readFileSync(new URL('migrations/' + f, D), 'utf8')).join(''));
+  assert.equal(fs.readFileSync(new URL('schema.sql', D), 'utf8'), ['0003_orders.sql', '0004_one_paid.sql', '0005_withdrawals.sql'].map(f => fs.readFileSync(new URL('migrations/' + f, D), 'utf8')).join(''));
 });
 
 test('без PAYMENTS=live нічого не йде в Telegram', async t => {
@@ -159,4 +159,61 @@ test('без PAYMENTS=live нічого не йде в Telegram', async t => {
   for (const p of ['stars/create-invoice', 'ton/create-order']) assert.equal((await call('/api/payments/' + p, sign({ id: 1 }), { item_id: 'frame_gold' })).status, 403);
   assert.equal((await mf.dispatchFetch('http://x/api/telegram/webhook', { method: 'POST', headers: { 'X-Telegram-Bot-Api-Secret-Token': 'hook' }, body: '{}' })).status, 403);
   assert.equal(calls, 0);
+});
+
+test('вивід: заморожування, відхилення, виплата, доступ адміна', async t => {
+  const txs = [], dest = new Address(0, crypto.randomBytes(32)), env = { BOT_TOKEN: TOKEN, ALLOWED_TG_IDS: '1,2,9', ADMIN_TG_IDS: '9', PAYMENTS: 'live', TON_NETWORK: 'testnet' };
+  let down = false;
+  const { mf, db, call } = await make(env, async () => down ? new Response('x', { status: 500 }) : Response.json({ ok: true, result: txs }));
+  t.after(() => mf.dispose());
+  const one = sign({ id: 1, first_name: 'А' }), two = sign({ id: 2 }), adm = sign({ id: 9 });
+  const post = async (p, who, b = {}) => { const r = await call('/api/' + p, who, b); return [r.status, await r.json()]; };
+  const bal = async () => (await post('wallet', one))[1].balance, stat = async id => (await db.prepare('SELECT * FROM withdrawals WHERE id=?').bind(id).first());
+  assert.equal(await bal(), 0);
+  await db.prepare("INSERT INTO orders(id,user_id,item_id,amount,currency,status,tx_hash) VALUES('o1',1,'topup_100','100','XTR','paid','c1'),('o2',1,'topup_50','50','XTR','pending',NULL),('o3',1,'frame_gold','1','XTR','paid','c3')").run();
+  assert.equal(await bal(), 100);
+  const address = dest.toString({ testOnly: true });
+  for (const [b, e] of [[{ stars: 0, address }, 'bad_amount'], [{ stars: -5, address }, 'bad_amount'], [{ stars: 1.5, address }, 'bad_amount'], [{ stars: '10', address }, 'bad_amount'], [{ stars: 1, address: 'x' }, 'bad_address'], [{ stars: 101, address }, 'low_balance']]) assert.equal((await post('withdraw', one, b))[1].error, e);
+  assert.equal((await post('withdraw', two, { stars: 1, address }))[1].error, 'low_balance');
+  // дві одночасні заявки на весь баланс: проходить одна
+  assert.deepEqual((await Promise.all([1, 2, 3].map(() => post('withdraw', one, { stars: 60, address })))).map(r => r[0]).sort(), [200, 409, 409]);
+  assert.equal(await bal(), 40);
+  // адмінка закрита для всіх інших
+  for (const p of ['list', 'user', 'approve', 'confirm', 'release', 'reject']) { assert.equal((await post('admin/' + p, one))[0], 403); assert.equal((await call('/api/admin/' + p)).status, 401); }
+  assert.equal((await post('admin/toString', adm))[0], 404);
+  const [w] = (await post('admin/list', adm, { status: 'pending' }))[1].withdrawals;
+  assert.deepEqual([w.stars, w.nano, w.name], [60, '600000000', 'А']);
+  // відхилення повертає зірки рівно один раз
+  assert.equal((await post('admin/reject', adm, { id: w.id }))[1].status, 'rejected'); assert.equal(await bal(), 100);
+  assert.equal((await post('admin/reject', adm, { id: w.id }))[0], 409); assert.equal((await post('admin/approve', adm, { id: w.id }))[0], 409); assert.equal(await bal(), 100);
+  // виплата
+  await post('withdraw', one, { stars: 30, address });
+  const id = (await post('admin/list', adm, { status: 'pending' }))[1].withdrawals[0].id;
+  const ap = await Promise.all([1, 2, 3].map(() => post('admin/approve', adm, { id })));
+  assert.deepEqual(ap.map(r => r[0]).sort(), [200, 409, 409]);
+  const tx = ap.find(r => r[0] === 200)[1];
+  assert.deepEqual([tx.address, tx.amount, tx.network, tx.payload], [dest.toString({ bounceable: false, testOnly: true }), '300000000', '-3', commentBoc(id)]);
+  assert.equal((await post('admin/reject', adm, { id }))[0], 409);
+  assert.equal((await post('admin/confirm', adm, { id }))[1].status, 'approved');
+  assert.equal((await post('admin/release', adm, { id }))[1].error, 'wait_signing');
+  down = true; assert.equal((await post('admin/release', adm, { id, cancelled: true }))[0], 502); assert.equal((await stat(id)).status, 'approved'); down = false;
+  assert.equal((await post('admin/release', adm, { id, cancelled: true }))[1].status, 'pending');
+  await post('admin/approve', adm, { id });
+  txs.push({ utime: Math.floor(Date.now() / 1000), transaction_id: { lt: '1', hash: 'pay1' }, out_msgs: [], in_msg: { source: 'EQadmin', destination: dest.toString(), value: '300000000', message: id } });
+  // навіть «скасовано» не поверне заявку, якщо переказ уже в мережі
+  assert.equal((await post('admin/release', adm, { id, cancelled: true }))[1].status, 'paid');
+  assert.deepEqual([(await stat(id)).tx_hash, (await stat(id)).admin_id, await bal()], ['pay1', 9, 70]);
+  const u = (await post('admin/user', adm, { user_id: 1 }))[1];
+  assert.deepEqual([u.balance, u.history.length], [70, 5]);
+  assert.equal((await post('wallet', one))[1].history.length, 4);
+  assert.deepEqual([(await post('wallet', one))[1].admin, (await post('wallet', adm))[1].admin], [false, true]);
+  // ліміт відкритих заявок
+  for (let i = 0; i < 3; i++) await post('withdraw', one, { stars: 1, address });
+  assert.equal((await post('withdraw', one, { stars: 1, address }))[1].error, 'too_many_withdrawals');
+  // поповнення повернули після заявки: виплату заблоковано
+  await db.prepare("UPDATE orders SET status='failed' WHERE id='o1'").run();
+  const open = (await post('admin/list', adm, { status: 'pending' }))[1].withdrawals[0];
+  assert.equal((await post('admin/approve', adm, { id: open.id }))[1].error, 'negative_balance');
+  const main = await make({ ...env, TON_NETWORK: 'mainnet' }); t.after(() => main.mf.dispose());
+  assert.equal((await (await main.call('/api/withdraw', one, { stars: 1, address })).json()).error, 'withdrawals_test_only');
 });

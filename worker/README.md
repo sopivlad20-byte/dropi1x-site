@@ -1,6 +1,6 @@
 # DROPI1X Worker: закритий тест
 
-https://dropi1x.sopivlad20.workers.dev, окремо від сайту на GitHub Pages. Поповнення тестового балансу й один товар. Баланс рахується з оплачених замовлень. Виведення, ставок і платних кейсів немає.
+https://dropi1x.sopivlad20.workers.dev, окремо від сайту на GitHub Pages. Поповнення тестового балансу й один товар. Баланс рахується з оплачених замовлень. Ігри йдуть на окремих демо-зірках і реального балансу не торкаються. Вивід: заявки з ручною виплатою, лише testnet.
 
 | Запит | Що робить |
 |---|---|
@@ -10,11 +10,13 @@ https://dropi1x.sopivlad20.workers.dev, окремо від сайту на GitH
 | `POST /api/payments/ton/create-order` | `{item_id}` → дані переказу |
 | `POST /api/payments/ton/verify` | `{order_id}` → `{status}` |
 | `POST /api/payments/status` | `{order_id}` → `{status}` |
+| `POST /api/wallet`, `/api/withdraw` | баланс та історія; заявка `{stars, address}` |
+| `POST /api/admin/list`, `user`, `approve`, `confirm`, `release`, `reject` | лише для `ADMIN_TG_IDS`; сторінка `/admin` |
 | `POST /api/telegram/webhook` | події Telegram, із секретним заголовком |
 
 Усі `POST`, крім webhook, вимагають `Authorization: tma <initData>`.
 
-Секрети (лише в Cloudflare): `BOT_TOKEN`, `ALLOWED_TG_IDS` (Telegram ID через кому, решта отримує 403), `WEBHOOK_SECRET`, `RECEIVER_WALLET`, `TON_API_KEY` (необовʼязковий).
+Секрети (лише в Cloudflare): `BOT_TOKEN`, `ALLOWED_TG_IDS` (Telegram ID через кому, решта отримує 403), `ADMIN_TG_IDS` (хто бачить адмінку), `WEBHOOK_SECRET`, `RECEIVER_WALLET`, `TON_API_KEY` (необовʼязковий).
 
 `PAYMENTS` у `wrangler.jsonc`: `live` або `demo` (рахунки й webhook вимкнені).
 
@@ -22,4 +24,4 @@ https://dropi1x.sopivlad20.workers.dev, окремо від сайту на GitH
 
 Перевірка: `npm install`, `npm test`.
 
-Деплой: `npx wrangler login`, `npm run deploy` (міграції D1 і Worker; секрети зберігаються). Схема замовлень: `schema.sql`, ті самі міграції `0003` і `0004`.
+Деплой: `npx wrangler login`, `npm run deploy` (міграції D1 і Worker; секрети зберігаються). Схема замовлень: `schema.sql`, ті самі міграції `0003`–`0005`.

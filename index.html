@@ -31,7 +31,7 @@ h1,h2,h3,p{margin:0}h2{font:700 20px/1.2 var(--h);margin:26px 0 14px}h3{font:700
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:12px 0 10px;background:linear-gradient(var(--bg) 82%,transparent)}
 header .lg{margin-right:auto;text-align:left}header .logo{width:88px}header .on span{flex:none}header .lg{flex:none}header .on{font-size:13px;font-weight:600;color:var(--mut);display:flex;align-items:center;gap:5px;margin-top:3px;white-space:nowrap}.dot{width:7px;height:7px;border-radius:9px;background:var(--ok);flex:none}
 header .bal{flex:none;height:44px;padding:0 9px;border-radius:99px;border:1px solid var(--ln);background:#1c2034;font-weight:700;display:flex;gap:5px;align-items:center;font-size:15px;white-space:nowrap}header .bal .st{width:21px;height:21px}.chv{width:7px;height:7px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}header .btn{min-height:44px;padding:0 13px;font-size:15px}
-header .av{width:44px;height:44px;position:relative;flex:none}header .av img{width:44px;height:44px;border-radius:99px;background:linear-gradient(#5a4aa8,#2a2f5c);border:2px solid #6870a0}header .av i{position:absolute;right:-3px;bottom:-2px;width:16px;height:16px;border-radius:9px;border:2px solid var(--bg);background:radial-gradient(circle at 35% 30%,#fff9,transparent 45%),var(--lc)}@media(max-width:379px){header{gap:6px!important}header .logo{width:72px}header .btn{padding:0 10px;font-size:14px}.chv{display:none}}
+header .av{width:44px;height:44px;position:relative;flex:none}header .av img{width:44px;height:44px;border-radius:99px;background:linear-gradient(#5a4aa8,#2a2f5c);border:2px solid #6870a0}header .av i{position:absolute;right:-3px;bottom:-2px;width:16px;height:16px;border-radius:9px;border:2px solid var(--bg);background:radial-gradient(circle at 35% 30%,#fff9,transparent 45%),var(--lc)}header.wal .chv{display:none}header.wal .bal{position:relative;color:var(--mut)}header.wal .bal::after{content:"DEMO";font-size:10px;letter-spacing:.04em}@media(max-width:379px){header{gap:6px!important}header .logo{width:72px}header .btn{padding:0 10px;font-size:14px}.chv{display:none}}
 </style>
 <header><button class="lg" data-a="go" data-v="games" aria-label="На головну"><img class="logo" src="logo.png" alt="DROPI1X"><span class="on"><i class="dot"></i><span id="on" class="num">1 204</span></span></button>
 <button class="bal num" data-a="top"><span id="bst"></span><span id="bal">0</span><i class="chv"></i></button><button class="btn" data-a="top">Поповнити</button><button class="av" data-a="go" data-v="me" aria-label="Профіль"><img id="av" alt=""><i id="lvb"></i></button></header>
@@ -100,6 +100,7 @@ nav{border-radius:20px;background:#151825f2;border-color:var(--ln);padding:5px;b
 <script src="config.js"></script>
 <script src="pay.js"></script>
 <script src="play.js"></script>
+<script src="wallet.js"></script>
 <script>{
 const $=s=>document.querySelector(s),R=Math.random,ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pk=a=>a[ri(0,a.length-1)],f=n=>Math.floor(n).toLocaleString('uk-UA').replace(/\u00a0/g,' ');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,T=ms=>calm?60:ms;
@@ -717,6 +718,44 @@ ID гравця|ID игрока|Player ID|Ойыншы ID|ID гульца
 — взяти карту.|— взять карту.|— take a card.|— карта алу.|— узяць карту.
 — зупинитися, далі ходить дилер.|— остановиться, дальше ходит дилер.|— stop, then the dealer plays.|— тоқтау, әрі қарай дилер жүреді.|— спыніцца, далей ходзіць дылер.
 — подвоїти ставку й узяти рівно одну карту.|— удвоить ставку и взять ровно одну карту.|— double your bet and take exactly one card.|— ставканы екі еселеп, бір ғана карта алу.|— падвоіць стаўку і ўзяць роўна адну карту.
+Скільки зірок вивести|Сколько звёзд вывести|How many stars to withdraw|Қанша жұлдыз шығару керек|Колькі зорак вывесці
+Адреса гаманця TON|Адрес кошелька TON|TON wallet address|TON әмиян мекенжайы|Адрас кашалька TON
+Створити заявку|Создать заявку|Create request|Өтінім жасау|Стварыць заяўку
+Зірки спишуться одразу. Заявку перевіряє адміністратор, виплата йде в тестовій мережі.|Звёзды спишутся сразу. Заявку проверяет администратор, выплата идёт в тестовой сети.|Stars are deducted at once. An admin reviews the request; the payout is on testnet.|Жұлдыздар бірден шегеріледі. Өтінімді әкімші тексереді, төлем тест желісінде.|Зоркі спішуцца адразу. Заяўку правярае адміністратар, выплата ідзе ў тэставай сетцы.
+Спишуться справжні зірки Telegram|Спишутся настоящие звёзды Telegram|Real Telegram Stars will be charged|Нағыз Telegram жұлдыздары шегеріледі|Спішуцца сапраўдныя зоркі Telegram
+Тестова мережа TON, монети нічого не коштують|Тестовая сеть TON, монеты ничего не стоят|TON testnet, coins have no value|TON тест желісі, монеталардың құны жоқ|Тэставая сетка TON, манеты нічога не каштуюць
+Підключити гаманець|Подключить кошелёк|Connect wallet|Әмиянды қосу|Падключыць кашалёк
+Відключити гаманець|Отключить кошелёк|Disconnect wallet|Әмиянды ажырату|Адключыць кашалёк
+Гаманець|Кошелёк|Wallet|Әмиян|Кашалёк
+Вивести|Вывести|Withdraw|Шығару|Вывесці
+Історія|История|History|Тарих|Гісторыя
+Оплатити|Оплатить|Pay|Төлеу|Аплаціць
+Поповнення|Пополнение|Top-up|Толтыру|Папаўненне
+Покупка|Покупка|Purchase|Сатып алу|Пакупка
+Вивід|Вывод|Withdrawal|Шығару|Вывад
+Виконано|Выполнено|Done|Орындалды|Выканана
+Очікує підтвердження|Ожидает подтверждения|Awaiting approval|Растауды күтуде|Чакае пацвярджэння
+Виплачується|Выплачивается|Being paid|Төленуде|Выплачваецца
+Відхилено, зірки повернуто|Отклонено, звёзды возвращены|Rejected, stars returned|Қабылданбады, жұлдыздар қайтарылды|Адхілена, зоркі вернуты
+Повернуто|Возвращено|Refunded|Қайтарылды|Вернута
+Операцій ще немає|Операций ещё нет|No operations yet|Операциялар әлі жоқ|Аперацый яшчэ няма
+Отримаєте|Вы получите|You get|Аласыз|Атрымаеце
+Заявку створено|Заявка создана|Request created|Өтінім жасалды|Заяўка створана
+Вкажіть цілу кількість зірок|Укажите целое число звёзд|Enter a whole number of stars|Жұлдыздың бүтін санын енгізіңіз|Увядзіце цэлую колькасць зорак
+Недостатньо зірок на балансі|Недостаточно звёзд на балансе|Not enough stars on the balance|Баланста жұлдыз жеткіліксіз|Недастаткова зорак на балансе
+Вкажіть адресу гаманця|Укажите адрес кошелька|Enter a wallet address|Әмиян мекенжайын енгізіңіз|Увядзіце адрас кашалька
+Неправильна адреса TON|Неверный адрес TON|Invalid TON address|TON мекенжайы қате|Няправільны адрас TON
+Оплату підтверджено|Оплата подтверждена|Payment confirmed|Төлем расталды|Аплата пацверджана
+Відкрийте гру через Telegram|Откройте игру через Telegram|Open the game in Telegram|Ойынды Telegram арқылы ашыңыз|Адкрыйце гульню праз Telegram
+Адмін-панель|Админ-панель|Admin panel|Әкімші панелі|Адмін-панэль
+Це демо-зірки для ігор. Поповнити їх не можна|Это демо-звёзды для игр. Пополнить их нельзя|These are demo stars for games. They cannot be topped up|Бұл ойынға арналған демо-жұлдыздар. Оларды толтыру мүмкін емес|Гэта дэма-зоркі для гульняў. Папоўніць іх нельга
+Не вдалося завантажити TON Connect|Не удалось загрузить TON Connect|Could not load TON Connect|TON Connect жүктелмеді|Не ўдалося загрузіць TON Connect
+Увімкніть у гаманці тестову мережу (Testnet) і підключіть його знову|Включите в кошельке тестовую сеть (Testnet) и подключите его снова|Turn on Testnet in your wallet and connect it again|Әмиянда тест желісін (Testnet) қосып, оны қайта қосыңыз|Уключыце ў кашальку тэставую сетку (Testnet) і падключыце яго зноў
+Сервер оплати недоступний. Спробуйте пізніше|Сервер оплаты недоступен. Попробуйте позже|Payment server is unavailable. Try later|Төлем сервері қолжетімсіз. Кейінірек көріңіз|Сервер аплаты недаступны. Паспрабуйце пазней
+Платіж обробляється. Баланс оновиться автоматично|Платёж обрабатывается. Баланс обновится автоматически|Payment is processing. The balance will update by itself|Төлем өңделуде. Баланс автоматты түрде жаңарады|Плацёж апрацоўваецца. Баланс абновіцца аўтаматычна
+Вивід зараз недоступний|Вывод сейчас недоступен|Withdrawals are unavailable now|Шығару қазір қолжетімсіз|Вывад зараз недаступны
+Уже є 3 відкриті заявки. Дочекайтеся рішення|Уже есть 3 открытые заявки. Дождитесь решения|You already have 3 open requests. Wait for a decision|3 ашық өтінім бар. Шешімді күтіңіз|Ужо ёсць 3 адкрытыя заяўкі. Дачакайцеся рашэння
+Це закритий тест. Вашого Telegram ID немає у списку|Это закрытый тест. Вашего Telegram ID нет в списке|This is a closed test. Your Telegram ID is not on the list|Бұл жабық тест. Telegram ID тізімде жоқ|Гэта закрыты тэст. Вашага Telegram ID няма ў спісе
 Назад|Назад|Back|Артқа|Назад`;document.documentElement.lang=S.lang;
 const LI={uk:0,ru:1,en:2,kk:3,be:4}[S.lang]??1,LD=new Map(LX.split('\n').map(l=>{const c=l.split('|');return[c[0],c[LI]]})),LR=new RegExp('(?<![А-яҐЄІЇґєіїʼ])(?:'+[...LD.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![А-яҐЄІЇґєіїʼ])','g'),tr=x=>LI&&/[А-яЄІЇґєії]/.test(x)?x.replace(LR,k=>LD.get(k)):x,seen=new WeakMap();
 const trN=n=>{if(n.nodeType==3){if(seen.get(n)==n.data||n.parentElement?.closest('[translate=no],script'))return;const o=tr(n.data);seen.set(n,o);if(o!=n.data)n.data=o}else if(n.nodeType==1&&n.tagName!='SCRIPT'){for(const a of['alt','aria-label','placeholder'])if(n.hasAttribute(a)){const v=n.getAttribute(a),o=tr(v);if(o!=v)n.setAttribute(a,o)}n.childNodes.forEach(trN)}};
@@ -786,13 +825,13 @@ const rdd=()=>{if(V!='road')return;$('#lanes').innerHTML='<div class="lane s"></
 const rpos=()=>{const h=$('#hero');h.style.left=(rd.n?100+(rd.n-1)*96+4:6)+'px';h.style.transform=rd.dead?'rotate(90deg) scaleY(.6)':'';$('#lanes').style.transform=`translateX(${-Math.max(0,Math.min(rd.n-1,9))*96}px)`};
 const rdout=()=>{const w=Math.floor(rd.bet*rm(rd.n));delete S.pn.d;S.bal+=w;got(w,'Дорога');hud();yay();toast('+'+f(w)+' зірок');rd.bet=rd.n=0;rdd()};
 /* ---------- top up: payments live in pay.js; without a server outside Telegram it stays a virtual demo ---------- */
-const PAY=window.DropiPay||{demo:1};let tm='Stars',ta=1000;const topup=()=>sheet('Поповнити баланс',`<div class="seg">${['GRAM','Stars'/* ,'Подарунком' — поки приховано */].map(x=>`<button class="${x==tm?'on':''}" data-a="tm" data-v="${x}">${{GRAM:'Telegram Wallet',Stars:'Telegram Stars'}[x]}</button>`).join('')}</div>${tm=='Подарунком'?`<p class="mut" style="margin:16px 0 10px">Оберіть подарунок з інвентаря</p><div class="g3">${S.inv.map((i,k)=>item(IT[i],`data-a="sell1" data-v="${k}"`)).join('')||'<span class="mut">Інвентар порожній</span>'}</div>`:`<label class="mut" for="ta" style="display:block;margin:16px 0 8px">Сума поповнення, зірок</label><input type="number" id="ta" min="1" max="1000000" value="${ta}" style="height:84px;font-size:36px;text-align:center"><p id="tb" class="num" style="text-align:center;color:var(--ok);font-weight:700;margin:10px"></p><div class="row">${[100,500,1000,10000].map(x=>`<button class="chip num" style="flex:1;padding:0;font-size:14px" data-a="ta" data-v="${x}">+${f(x)}</button>`).join('')}</div><button class="btn big w" style="margin-top:14px" data-a="topgo">Поповнити</button>${PAY.demo?'<p class="mut" style="font-size:14px;text-align:center;margin-top:12px">Зірки віртуальні, гроші не списуються</p>':PAY.ready?'':'<p class="mut" style="font-size:14px;text-align:center;margin-top:12px">Оплату ще не налаштовано</p>'}`}`)||tb();
+const PAY=window.DropiPay||{demo:1};let tm='Stars',ta=1000;const WAL=window.DropiWallet;const topup=()=>WAL?toast('Це демо-зірки для ігор. Поповнити їх не можна'):sheet('Поповнити баланс',`<div class="seg">${['GRAM','Stars'/* ,'Подарунком' — поки приховано */].map(x=>`<button class="${x==tm?'on':''}" data-a="tm" data-v="${x}">${{GRAM:'Telegram Wallet',Stars:'Telegram Stars'}[x]}</button>`).join('')}</div>${tm=='Подарунком'?`<p class="mut" style="margin:16px 0 10px">Оберіть подарунок з інвентаря</p><div class="g3">${S.inv.map((i,k)=>item(IT[i],`data-a="sell1" data-v="${k}"`)).join('')||'<span class="mut">Інвентар порожній</span>'}</div>`:`<label class="mut" for="ta" style="display:block;margin:16px 0 8px">Сума поповнення, зірок</label><input type="number" id="ta" min="1" max="1000000" value="${ta}" style="height:84px;font-size:36px;text-align:center"><p id="tb" class="num" style="text-align:center;color:var(--ok);font-weight:700;margin:10px"></p><div class="row">${[100,500,1000,10000].map(x=>`<button class="chip num" style="flex:1;padding:0;font-size:14px" data-a="ta" data-v="${x}">+${f(x)}</button>`).join('')}</div><button class="btn big w" style="margin-top:14px" data-a="topgo">Поповнити</button>${PAY.demo?'<p class="mut" style="font-size:14px;text-align:center;margin-top:12px">Зірки віртуальні, гроші не списуються</p>':PAY.ready?'':'<p class="mut" style="font-size:14px;text-align:center;margin-top:12px">Оплату ще не налаштовано</p>'}`}`)||tb();
 const tb=()=>{const e=$('#tb');if(e)e.textContent=`+${f(ta*.05)} зірок бонус`+(tm=='GRAM'?` · ≈ ${(ta/(PAY.rate||54.5)).toFixed(2).replace('.',',')} GRAM`:'')};
 const credit=(n,b)=>{S.bal+=n+b;S.top+=n;yay();if($('#ta'))shut();toast('Баланс поповнено: +'+f(n+b));if(!busy&&!rd.bet)go(V,1);else hud()};
 const pick=(t,b)=>sheet(t,`<div class="g3">${b}</div>`);
 /* ---------- actions ---------- */
 const A={
-go:v=>{if(busy&&V!=v&&['storm','flight','arena','bj','merge'].includes(v))return toast('Зачекайте, гра триває');if(v!='cases')find=null;if(rd.dead)rd.dead=rd.n=0;go(v)},close:()=>{shut();if(!busy)go(V,1)},top:()=>topup(),cat:v=>{cat=v;go('cases',1)},case:v=>{if(busy)return;cur=v;cnt=1;go('case')},
+go:v=>{if(busy&&V!=v&&['storm','flight','arena','bj','merge'].includes(v))return toast('Зачекайте, гра триває');if(v!='cases')find=null;if(rd.dead)rd.dead=rd.n=0;go(v)},close:()=>{shut();if(!busy)go(V,1)},top:v=>WAL&&v=='w'?WAL.open():topup(),...WAL?.actions,cat:v=>{cat=v;go('cases',1)},case:v=>{if(busy)return;cur=v;cnt=1;go('case')},
 cnt:v=>{if(!busy){cnt=+v;go('case',1)}},fast:()=>{if(!busy){S.fast^=1;go('case',1)}},snd:()=>{if(!busy){S.snd^=1;go('case',1)}},
 info:v=>{const i=IT[v],c=C[cur];nft(i,`<div class="row sp" style="margin-top:10px"><span class="mut">Шанс</span><b>${(c.w[c.it.indexOf(i)]*100).toPrecision(2).replace('.',',')} %</b></div>`)},
 open:async()=>{const c=C[cur],tk=S.tk[c.id]>0,free=!c.p||tk,n=free?1:cnt;if(busy)return;if(!free){if(!pay(c.p*n,'Кейси'))return}else{if(!freeN(c))return c.id=='nft'?go('ref'):0;if(tk)S.tk[c.id]--;else{S.dg=Date.now();S.plays['День']=(S.plays['День']||0)+1}S.plays['Кейси']=(S.plays['Кейси']||0)+1;S.games++}busy=1;const ws=Array.from({length:n},()=>roll(c)),v=ws.reduce((a,i)=>a+i.p,0);S.inv.push(...ws.map(i=>i.id));got(v,c.n);if(!free&&v<c.p*n)S.cash+=(c.p*n-v)*.01;save();$('#open').disabled=true;$('#open').textContent='Крутимо…';{const q=cnt;cnt=n;idle();cnt=q}document.querySelectorAll('.trk .win').forEach(e=>e.classList.remove('win'));const ms=S.fast?900:5200;ticks(ms);await Promise.all([...document.querySelectorAll('.trk')].map((t,i)=>spin(t,c,ws[i],ms+i*(S.fast?80:350),n>2?72:98)));setTimeout(()=>{busy=0;ws.forEach(w=>w.p>=100&&LV.unshift(['Ви',w]));LV.length=8;wins(ws)},T(450))},
@@ -900,5 +939,6 @@ PAY.init?.({toast,open:topup,close:shut,refresh:tb,has:id=>!!S.paid?.[id],credit
 NET.init?.({state:()=>S,online:n=>{$('#on').textContent=f(n)},pid:p=>{if(S.pid!=p){S.pid=p;S.adj=0;save()}},restore:s=>{S=s;try{localStorage.dropi1x=JSON.stringify(s)}catch{}location.reload()},
 apply:l=>{let m='';for(const{id,t,v}of l){if(id<=(S.adj||0))continue;S.adj=id;if(t=='set'){S.bal=+v;m='Баланс оновлено'}else if(t=='add'){S.bal=Math.max(0,S.bal+ +v);m=+v>0?'+'+f(+v)+' зірок':'Баланс оновлено'}else if(t=='gift'&&IT[v]){S.inv.push(v);m='Вам подарунок: '+IT[v].n}else if(t=='case'&&C[v]){S.tk[v]=(S.tk[v]||0)+1;m='Отримано безкоштовний кейс'}else if(t=='vip'){ensure();S.ps.vip=1;m='VIP-пас активовано'}else if(t=='friend'){S.fr.push({n:v,t:0});S.tk.nft=(S.tk.nft||0)+1;m=v+' приєднується: +1 Кейс Дропі'}else if(t=='reset'){save();return A.rsk()}}hud();if(m)toast(m);if(!busy&&!rd.bet&&!mn.b&&!hs.b&&!bj.s&&!$('#dlg').open&&document.activeElement?.tagName!='INPUT')go(V,1)}});
 $('#bst').innerHTML=s;$('#av').src=avs();$('#snow').innerHTML=Array.from({length:9},()=>`<i style="left:${R()*100}%;animation-duration:${9+R()*12}s;animation-delay:-${R()*20}s"></i>`).join('');
+if(WAL){$('header').classList.add('wal');$('header>.btn').outerHTML=`<button class="btn num" data-a="top" data-v="w" aria-label="Гаманець"><span id="wb">0</span>${s}<b>+</b></button>`;WAL.init({sheet,toast,close:shut,f})}
 go('games');rtick();
 }</script></body></html>

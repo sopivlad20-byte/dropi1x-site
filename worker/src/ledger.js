@@ -1,0 +1,109 @@
+// Баланс, історія, заявки на вивід і дії адміністратора.
+// Баланс ніде не зберігається окремо: це оплачені поповнення мінус невідхилені заявки.
+import { rawAddress, walletAddress, commentBoc, findPayment } from './ton.js';
+
+const NANO_PER_STAR = 1e7, MAX_OPEN = 3, SIGN_TIME = 600;
+const fail = (error, status) => Object.assign(Error(error), { status });
+const BALANCE = `((SELECT coalesce(sum(CAST(substr(item_id,7) AS INTEGER)),0) FROM orders WHERE user_id=?1 AND status='paid' AND substr(item_id,1,6)='topup_')
+  - (SELECT coalesce(sum(stars),0) FROM withdrawals WHERE user_id=?1 AND status<>'rejected'))`;
+export const balanceOf = async (db, user) => (await db.prepare(`SELECT ${BALANCE} AS n`).bind(user).first()).n;
+
+// Вивід навмисно працює лише в тестовій мережі. Для справжніх грошей потрібні ліцензія та окрема перевірка.
+const testOnly = env => { if (env.TON_NETWORK === 'mainnet') throw fail('withdrawals_test_only', 403); };
+export const isAdmin = (env, user) => String(env.ADMIN_TG_IDS || '').split(',').map(s => s.trim()).includes(String(user.id));
+
+const history = async (db, user, all) => (await db.prepare(`SELECT * FROM (
+  SELECT id, CASE WHEN substr(item_id,1,6)='topup_' THEN 'topup' ELSE 'purchase' END AS kind, item_id AS item,
+    CASE WHEN substr(item_id,1,6)='topup_' THEN CAST(substr(item_id,7) AS INTEGER) ELSE 0 END AS stars, currency, amount, status, tx_hash, NULL AS address, created_at
+    FROM orders WHERE user_id=?1 AND (?2 OR status='paid' OR tx_hash IS NOT NULL)
+  UNION ALL SELECT id, 'withdrawal', NULL, -stars, 'TON', nano, status, tx_hash, address, created_at FROM withdrawals WHERE user_id=?1
+) ORDER BY created_at DESC, id LIMIT 200`).bind(user, all ? 1 : 0).all()).results;
+
+export const wallet = async (env, user) => {
+  await env.DB.prepare(`INSERT INTO players(tg_id,name,created_at,seen_at) VALUES(?1,?2,?3,?3)
+    ON CONFLICT(tg_id) DO UPDATE SET name=excluded.name, seen_at=excluded.seen_at`).bind(user.id, user.name, now()).run();
+  return {
+    balance: await balanceOf(env.DB, user.id), history: await history(env.DB, user.id, false),
+    admin: isAdmin(env, user), withdraw: env.TON_NETWORK !== 'mainnet', tonPerStar: NANO_PER_STAR / 1e9,
+  };
+};
+
+export async function withdraw(env, user, b) {
+  testOnly(env);
+  const address = rawAddress(b.address), { stars } = b;
+  if (!Number.isSafeInteger(stars) || stars < 1 || stars > 1e6) throw fail('bad_amount', 400);
+  if (!address?.startsWith('0:')) throw fail('bad_address', 400);
+  const id = 'w1x' + [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
+  // Перевірка балансу й списання в одному запиті: дві заявки одночасно не витратять ті самі зірки.
+  const r = await env.DB.prepare(`INSERT INTO withdrawals(id,user_id,stars,nano,address) SELECT ?2,?1,?3,?4,?5
+    WHERE ${BALANCE}>=?3 AND (SELECT count(*) FROM withdrawals WHERE user_id=?1 AND status IN ('pending','approved'))<${MAX_OPEN}`)
+    .bind(user.id, id, stars, String(stars * NANO_PER_STAR), address).run();
+  if (!r.meta.changes) throw (await balanceOf(env.DB, user.id)) < stars ? fail('low_balance', 409) : fail('too_many_withdrawals', 429);
+  return wallet(env, user);
+}
+
+/* ---------- адміністратор ---------- */
+const one = async (db, id) => {
+  const w = await db.prepare("SELECT *, CAST(strftime('%s',created_at) AS INTEGER) AS created FROM withdrawals WHERE id=?").bind(String(id || '')).first();
+  if (!w) throw fail('not_found', 404);
+  return w;
+};
+const now = () => Math.floor(Date.now() / 1000);
+const log = (event, admin, id) => console.log(JSON.stringify({ event, admin: admin.id, id }));
+
+// Чи є вже переказ із кодом заявки на адресу гравця. Знайдено: заявка стає paid.
+async function settle(env, w) {
+  let tx;
+  try { tx = await findPayment(env, { id: w.id, amount: w.nano, created: w.created }, w.address); }
+  catch (e) { console.error(JSON.stringify({ event: 'payout_check', error: e.message })); throw fail('ton_unavailable', 502); }
+  if (!tx) return false;
+  await env.DB.prepare("UPDATE withdrawals SET status='paid', tx_hash=?2 WHERE id=?1 AND status='approved'").bind(w.id, tx).run();
+  return true;
+}
+const status = async (env, id) => ({ id, status: (await one(env.DB, id)).status });
+
+export const admin = {
+  async list(env, user, b) {
+    const { results } = await env.DB.prepare(`SELECT w.*, p.name FROM withdrawals w LEFT JOIN players p ON p.tg_id=w.user_id
+      WHERE ?1='' OR w.status=?1 ORDER BY w.created_at DESC, w.id LIMIT 200`).bind(String(b.status || '')).all();
+    return { withdrawals: results.map(w => ({ ...w, address: walletAddress(w.address, true) })) };
+  },
+  async user(env, user, b) {
+    const id = Number(b.user_id);
+    if (!Number.isSafeInteger(id)) throw fail('bad_user', 400);
+    const p = await env.DB.prepare('SELECT tg_id AS id, name, created_at, seen_at FROM players WHERE tg_id=?').bind(id).first();
+    if (!p) throw fail('not_found', 404);
+    return { player: p, balance: await balanceOf(env.DB, id), history: await history(env.DB, id, true) };
+  },
+  // pending → approved. Лише один запит проходить, тому двічі отримати дані на підпис не можна.
+  async approve(env, user, b) {
+    testOnly(env);
+    const w = await one(env.DB, b.id);
+    if (await balanceOf(env.DB, w.user_id) < 0) throw fail('negative_balance', 409);
+    const r = await env.DB.prepare("UPDATE withdrawals SET status='approved', admin_id=?2, decided_at=?3 WHERE id=?1 AND status='pending'").bind(w.id, user.id, now()).run();
+    if (!r.meta.changes) throw fail('wrong_status', 409);
+    log('withdrawal_approved', user, w.id);
+    return { id: w.id, address: walletAddress(w.address, true), amount: w.nano, payload: commentBoc(w.id), network: '-3' };
+  },
+  async confirm(env, user, b) {
+    const w = await one(env.DB, b.id);
+    if (w.status === 'approved' && await settle(env, w)) log('withdrawal_paid', user, w.id);
+    return status(env, w.id);
+  },
+  // Повернути в очікування: підпис скасовано або минув строк дії переказу. Спершу перевіряємо мережу.
+  async release(env, user, b) {
+    const w = await one(env.DB, b.id);
+    if (w.status !== 'approved') throw fail('wrong_status', 409);
+    if (await settle(env, w)) return status(env, w.id);
+    if (b.cancelled !== true && w.decided_at > now() - SIGN_TIME) throw fail('wait_signing', 409);
+    await env.DB.prepare("UPDATE withdrawals SET status='pending', admin_id=NULL, decided_at=NULL WHERE id=? AND status='approved'").bind(w.id).run();
+    log('withdrawal_released', user, w.id);
+    return status(env, w.id);
+  },
+  async reject(env, user, b) {
+    const r = await env.DB.prepare("UPDATE withdrawals SET status='rejected', admin_id=?2, decided_at=?3 WHERE id=?1 AND status='pending'").bind(String(b.id || ''), user.id, now()).run();
+    if (!r.meta.changes) throw fail('wrong_status', 409);
+    log('withdrawal_rejected', user, b.id);
+    return status(env, b.id);
+  },
+};
