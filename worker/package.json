@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "deploy": "wrangler d1 migrations apply dropi1x-db --remote && wrangler deploy"
   },
   "devDependencies": {
     "@ton/core": "^0.63.1",

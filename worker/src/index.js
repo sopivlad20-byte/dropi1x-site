@@ -1,4 +1,4 @@
-// DROPI1X: закритий тест. Вхід, подарунок дня, оплата фіксованих товарів. Без балансу, ставок і платних кейсів.
+// DROPI1X: закритий тест. Вхід, подарунок дня, оплата фіксованих товарів. Без ставок і платних кейсів.
 import { verifyInitData } from './telegram.js';
 import { HTML, APP } from './page.js';
 import CLIENT from './payments.client.txt';
@@ -48,11 +48,12 @@ async function profile(db, user, now) {
     db.prepare(`INSERT INTO players(tg_id,name,created_at,seen_at) VALUES(?1,?2,?3,?3)
       ON CONFLICT(tg_id) DO UPDATE SET name=excluded.name, seen_at=excluded.seen_at RETURNING tg_id AS id, name, daily_at`).bind(user.id, user.name, now),
     db.prepare('SELECT i.id, i.name, i.rarity, count(*) AS n FROM inventory v JOIN items i ON i.id=v.item_id WHERE v.tg_id=? GROUP BY i.id ORDER BY i.weight, i.id').bind(user.id),
-    db.prepare("SELECT DISTINCT item_id FROM orders WHERE user_id=? AND status='paid'").bind(user.id),
+    db.prepare("SELECT item_id, count(*) AS n FROM orders WHERE user_id=? AND status='paid' GROUP BY item_id").bind(user.id),
   ]);
   const me = p.results[0], has = new Set(own.results.map(o => o.item_id));
   return { demo: true, player: { id: me.id, name: me.name }, dailyIn: Math.max(0, me.daily_at + DAY - now), inventory: inv.results,
-    products: Object.entries(PRODUCTS).map(([id, x]) => ({ id, title: x.title, stars: x.stars, ton: Number(x.nano) / 1e9, owned: has.has(id) })) };
+    balance: own.results.reduce((a, o) => a + (PRODUCTS[o.item_id]?.credit || 0) * o.n, 0),
+    products: Object.entries(PRODUCTS).filter(([, x]) => !x.credit).map(([id, x]) => ({ id, title: x.title, stars: x.stars, ton: Number(x.nano) / 1e9, owned: has.has(id) })) };
 }
 
 // Безкоштовний подарунок дня. Обидва запити в одній транзакції: двічі забрати не можна.
@@ -82,7 +83,7 @@ async function route(req, env, { origin, pathname }) {
     await env.DB.prepare('SELECT count(*) FROM orders').first();
     return json({ ok: true, payments: live(env) ? 'live' : 'demo' });
   }
-  if (r === 'GET /api/products') return json({ products: Object.entries(PRODUCTS).map(([id, x]) => ({ id, title: x.title, stars: x.stars })) });
+  if (r === 'GET /api/products') return json({ live: live(env), items: Object.entries(PRODUCTS).map(([id, x]) => ({ id, title: x.title, stars: x.stars, ton: Number(x.nano) / 1e9, credit: x.credit || 0 })) });
   if (req.method === 'OPTIONS' && pathname.startsWith('/api/')) return new Response(null, { status: 204, headers: HEAD });
   if (req.method !== 'POST') return json({ error: 'not_found' }, 404);
   if (Number(req.headers.get('Content-Length')) > 65536) return json({ error: 'too_large' }, 413);

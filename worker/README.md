@@ -1,6 +1,6 @@
 # DROPI1X Worker: закритий тест
 
-https://dropi1x.sopivlad20.workers.dev, окремо від сайту на GitHub Pages. Продається лише товар із фіксованим вмістом. Поповнення балансу, виведення, ставок і платних кейсів немає.
+https://dropi1x.sopivlad20.workers.dev, окремо від сайту на GitHub Pages. Поповнення тестового балансу й один товар. Баланс рахується з оплачених замовлень. Виведення, ставок і платних кейсів немає.
 
 | Запит | Що робить |
 |---|---|
@@ -20,4 +20,6 @@ https://dropi1x.sopivlad20.workers.dev, окремо від сайту на GitH
 
 `TON_NETWORK` у `wrangler.jsonc`: `testnet` або `mainnet`.
 
-Перевірка: `npm install`, `npm test`. Схема замовлень: `schema.sql`, ті самі міграції `0003` і `0004`.
+Перевірка: `npm install`, `npm test`.
+
+Деплой: `npx wrangler login`, `npm run deploy` (міграції D1 і Worker; секрети зберігаються). Схема замовлень: `schema.sql`, ті самі міграції `0003` і `0004`.

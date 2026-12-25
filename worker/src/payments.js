@@ -1,10 +1,14 @@
 // Оплата: Telegram Stars (XTR) і TON. Ціни задає лише сервер.
-// Продаються тільки товари з фіксованим вмістом: без кейсів, ставок і поповнення балансу.
+// Баланс рахується з оплачених замовлень. Ставки й платні кейси до нього не підключені.
 import { rawAddress, walletAddress, commentBoc, findPayment } from './ton.js';
 
 export const PRODUCTS = {
   frame_gold: { title: 'Золота рамка профілю', about: 'Оформлення профілю DROPI1X. Тестовий товар.', stars: 1, nano: '10000000' },
+  // credit: скільки зірок додати на баланс; 1 зірка = 0.01 TON тестової мережі
+  ...Object.fromEntries([1, 10, 50, 100].map(n => ['topup_' + n, { title: `Поповнення: ${n} зірок`, about: `${n} зірок на тестовий баланс DROPI1X.`, stars: n, nano: String(n * 1e7), credit: n }])),
 };
+// Поповнювати можна скільки завгодно, решту товарів купують один раз.
+const once = item => !PRODUCTS[item]?.credit;
 // Без PAYMENTS=live нові рахунки й webhook вимкнені.
 export const live = env => env.PAYMENTS === 'live';
 const fail = (error, status) => Object.assign(Error(error), { status });
@@ -27,7 +31,7 @@ const getOrder = (db, id) => db.prepare("SELECT *, CAST(strftime('%s',created_at
 async function createOrder(db, user, itemId, currency) {
   const p = Object.hasOwn(PRODUCTS, itemId) && PRODUCTS[itemId];
   if (!p) throw fail('unknown_item', 400);
-  if (await owned(db, user.id, itemId)) throw fail('already_owned', 409);
+  if (once(itemId) && await owned(db, user.id, itemId)) throw fail('already_owned', 409);
   const id = 'd1x' + [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
   const amount = currency === 'XTR' ? String(p.stars) : p.nano;
   const r = await db.prepare(`INSERT INTO orders(id,user_id,item_id,amount,currency) SELECT ?1,?2,?3,?4,?5
@@ -112,7 +116,7 @@ export async function webhook(req, env) {
   if (q) {
     const o = await getOrder(env.DB, q.invoice_payload);
     const ok = !!o && o.status === 'pending' && o.currency === 'XTR' && q.currency === 'XTR' && o.user_id === q.from.id
-      && String(q.total_amount) === o.amount && !(await owned(env.DB, o.user_id, o.item_id));
+      && String(q.total_amount) === o.amount && !(once(o.item_id) && await owned(env.DB, o.user_id, o.item_id));
     await bot(env, 'answerPreCheckoutQuery', { pre_checkout_query_id: q.id, ok, ...(!ok && { error_message: 'Рахунок уже не дійсний. Створіть новий у застосунку.' }) });
   } else if (p) {
     const o = await getOrder(env.DB, p.invoice_payload), tx = p.telegram_payment_charge_id;

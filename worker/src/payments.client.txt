@@ -8,6 +8,7 @@
   const MANIFEST = location.origin === 'https://sopivlad20-byte.github.io' ? location.origin + '/dropi1x-site/tonconnect-manifest.json' : API_URL + '/tonconnect-manifest.json';
   const TC_JS = 'https://cdn.jsdelivr.net/npm/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js';
   const TC_SRI = 'sha384-tGYH3eGsJLvV55NBjSFnMpvk3JnZSaEXXntJbG0Ir5vU2o6mojIVUQq3VsVppwt/';
+  const TON_NETWORK = '-3'; // -3 тестова мережа, -239 основна; має збігатися з TON_NETWORK у wrangler.jsonc
   const TEXT = { already_owned: 'Цей товар уже куплено.', payments_disabled: 'Справжню оплату вимкнено.', stars_not_configured: 'Оплату зірками ще не налаштовано.', ton_not_configured: 'Гаманець отримувача ще не налаштовано.', too_many_orders: 'Забагато спроб. Зачекайте годину.' };
   const oops = text => Object.assign(Error(text), { text });
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -43,6 +44,7 @@
       document.head.append(e);
     });
     const ui = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: MANIFEST, actionsConfiguration: { twaReturnUrl: 'https://t.me/Dropi1x_bot' } });
+    ui.setConnectionNetwork(TON_NETWORK);
     await ui.connectionRestored;
     return ui;
   })().catch(e => { tcP = null; throw e; });
@@ -72,6 +74,14 @@
       const s = await new Promise(r => window.Telegram.WebApp.openInvoice(link, r));
       return s === 'cancelled' || s === 'failed' ? s : poll('status', order_id, 60e3);
     },
+    /* Гаманець: адреса або ''. connectWallet відкриває список (Telegram Wallet, Tonkeeper та інші). */
+    async wallet(onChange) {
+      const ui = await tc(), get = () => ui.account ? TON_CONNECT_UI.toUserFriendlyAddress(ui.account.address, ui.account.chain === '-3') : '';
+      if (onChange) ui.onStatusChange(() => onChange(get()));
+      return get();
+    },
+    async connectWallet() { const ui = await tc(); return ui.connected || connect(ui); },
+    async disconnectWallet() { const ui = await tc(); if (ui.connected) await ui.disconnect(); },
     async ton(item_id) {
       const ui = await tc();
       if (!ui.connected && !(await connect(ui))) return 'cancelled';
