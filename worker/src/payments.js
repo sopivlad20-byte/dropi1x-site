@@ -4,9 +4,9 @@ import { refer } from './social.js';
 import { rawAddress, walletAddress, commentBoc, findPayment } from './ton.js';
 
 export const PRODUCTS = {
-  frame_gold: { title: 'Золота рамка профілю', about: 'Оформлення профілю DROPI1X. Тестовий товар.', stars: 1, nano: '10000000' },
+    frame_gold: { title: 'Золота рамка профілю', about: 'Оформлення профілю DROPI1X.', stars: 1, nano: '10000000' },
   // credit: скільки зірок додати на баланс; 1 зірка = 0.01 TON тестової мережі
-  ...Object.fromEntries([1, 10, 50, 100].map(n => ['topup_' + n, { title: `Поповнення: ${n} зірок`, about: `${n} зірок на тестовий баланс DROPI1X.`, stars: n, nano: String(n * 1e7), credit: n }])),
+    ...Object.fromEntries([1, 10, 50, 100].map(n => ['topup_' + n, { title: `Поповнення: ${n} зірок`, about: `${n} зірок на баланс DROPI1X.`, stars: n, nano: String(n * 1e7), credit: n }]))
 };
 // Поповнювати можна скільки завгодно, решту товарів купують один раз.
 const once = item => !PRODUCTS[item]?.credit;
@@ -110,9 +110,9 @@ async function sameSecret(a, b) {
   return x.reduce((d, v, i) => d | v ^ y[i], 0) === 0;
 }
 const START = {
-  uk: ['Відкривай кейси, збирай подарунки й проходь Пас. Ігри йдуть на демо-зірках.', 'Грати'],
-  ru: ['Открывай кейсы, собирай подарки и проходи Пасс. Игры идут на демо-звёздах.', 'Играть'],
-  en: ['Open cases, collect gifts and level up your Pass. Games use demo stars.', 'Play'],
+  uk: ['Відкривай кейси, збирай подарунки й проходь Пасс.', 'Грати'],
+  ru: ['Открывай кейсы, собирай подарки и проходи Пасс.', 'Играть'],
+  en: ['Open cases, collect gifts and level up your Pass.', 'Play'],
 };
 export async function webhook(req, env, origin) {
   if (!live(env)) throw fail('payments_disabled', 403);
@@ -137,8 +137,8 @@ export async function webhook(req, env, origin) {
     await bot(env, 'sendMessage', { chat_id: m.chat.id, text, reply_markup: { inline_keyboard: [[{ text: play, web_app: { url: origin + '/' } }]] } })
       .catch(e => console.error(JSON.stringify({ event: 'reply', error: e.message })));
   } else if (/^\/(paysupport|support|terms)\b/.test(m?.text || '')) {
-    await bot(env, 'sendMessage', { chat_id: m.chat.id, text: m.text.startsWith('/terms')
-      ? 'DROPI1X: закритий тест. Умови продажу ще не опубліковано.'
+          ? 'DROPI1X: умови продажу ще не опубліковано.'
+      : 'DROPI1X: з питань оплати зверніться до підтримки бота.'
       : 'DROPI1X: закритий тест. З питань оплати зверніться до власника бота.' })
       .catch(e => console.error(JSON.stringify({ event: 'reply', error: e.message }))); // інакше Telegram повторюватиме запит
   }
