@@ -1,13 +1,21 @@
-# DROPI1X Worker: етап 1, закритий тест
+# DROPI1X Worker: закритий тест
 
-Окремо від сайту на GitHub Pages. Немає платежів, балансу, виведення, ставок і платних кейсів. Предмети демонстраційні, без цін.
+https://dropi1x.sopivlad20.workers.dev, окремо від сайту на GitHub Pages. Продається лише товар із фіксованим вмістом. Поповнення балансу, виведення, ставок і платних кейсів немає.
 
-- `GET /` тестова сторінка, `GET /health` стан
-- `POST /api/me` профіль, `POST /api/daily` безкоштовний подарунок раз на 24 години. Обидва вимагають `Authorization: tma <initData>`
+| Запит | Що робить |
+|---|---|
+| `GET /api/health` | перевіряє Worker і D1 |
+| `POST /api/me`, `/api/daily` | профіль, подарунок дня |
+| `POST /api/payments/stars/create-invoice` | `{item_id}` → `{order_id, link}` |
+| `POST /api/payments/ton/create-order` | `{item_id}` → дані переказу |
+| `POST /api/payments/ton/verify` | `{order_id}` → `{status}` |
+| `POST /api/payments/status` | `{order_id}` → `{status}` |
+| `POST /api/telegram/webhook` | події Telegram, із секретним заголовком |
 
-Секрети (Cloudflare → Workers → dropi1x → Settings → Variables and Secrets, тип Secret):
+Усі `POST`, крім webhook, вимагають `Authorization: tma <initData>`.
 
-- `BOT_TOKEN`: без нього вхід закритий для всіх (503)
-- `ALLOWED_TG_IDS`: Telegram ID через кому. Решта отримує 403
+Секрети (лише в Cloudflare): `BOT_TOKEN`, `ALLOWED_TG_IDS` (Telegram ID через кому, решта отримує 403), `WEBHOOK_SECRET`, `RECEIVER_WALLET`, `TON_API_KEY` (необовʼязковий).
 
-Перевірка: `npm install`, потім `npm test`.
+`TON_NETWORK` у `wrangler.jsonc`: `testnet` або `mainnet`.
+
+Перевірка: `npm install`, `npm test`. Схема замовлень: `schema.sql`, та сама міграція `migrations/0003_orders.sql`.

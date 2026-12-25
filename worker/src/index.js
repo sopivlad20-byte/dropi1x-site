@@ -1,14 +1,28 @@
-// DROPI1X, етап 1: тестова інфраструктура. Без платежів, балансу, ставок і призів.
+// DROPI1X: закритий тест. Вхід, подарунок дня, оплата фіксованих товарів. Без балансу, ставок і платних кейсів.
 import { verifyInitData } from './telegram.js';
 import { HTML, APP } from './page.js';
+import CLIENT from './payments.client.txt';
+import { PRODUCTS, createInvoice, createTon, verifyTon, orderStatus, webhook } from './payments.js';
 
-const DAY = 86400;
+const DAY = 86400, SITE = 'https://sopivlad20-byte.github.io';
 const HEAD = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex',
-  'Content-Security-Policy': "default-src 'none'; script-src 'self' https://telegram.org; style-src 'unsafe-inline'; connect-src 'self'; img-src https://sopivlad20-byte.github.io; base-uri 'none'; form-action 'none'; frame-ancestors https://web.telegram.org https://*.telegram.org",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self' https://telegram.org https://cdn.jsdelivr.net; style-src 'unsafe-inline'; connect-src 'self' https:; img-src https: data:; font-src https:; base-uri 'none'; form-action 'none'; frame-ancestors https://web.telegram.org https://*.telegram.org",
 };
 const json = (data, status = 200) => Response.json(data, { status, headers: { ...HEAD, 'Cache-Control': 'no-store' } });
 const text = (body, type) => new Response(body, { headers: { ...HEAD, 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-cache' } });
+
+const cors = (req, res) => {
+  if (req.headers.get('Origin') !== SITE) return res;
+  const r = new Response(res.body, res);
+  for (const [k, v] of Object.entries({ 'Access-Control-Allow-Origin': SITE, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '600' })) r.headers.set(k, v);
+  r.headers.append('Vary', 'Origin');
+  return r;
+};
+const PAY = {
+  '/api/payments/stars/create-invoice': createInvoice, '/api/payments/ton/create-order': createTon,
+  '/api/payments/ton/verify': verifyTon, '/api/payments/status': orderStatus,
+};
 
 // Випадковий предмет із вагами, рахує лише сервер.
 const pick = items => {
@@ -30,13 +44,15 @@ async function login(req, env) {
 }
 
 async function profile(db, user, now) {
-  const [p, inv] = await db.batch([
+  const [p, inv, own] = await db.batch([
     db.prepare(`INSERT INTO players(tg_id,name,created_at,seen_at) VALUES(?1,?2,?3,?3)
       ON CONFLICT(tg_id) DO UPDATE SET name=excluded.name, seen_at=excluded.seen_at RETURNING tg_id AS id, name, daily_at`).bind(user.id, user.name, now),
     db.prepare('SELECT i.id, i.name, i.rarity, count(*) AS n FROM inventory v JOIN items i ON i.id=v.item_id WHERE v.tg_id=? GROUP BY i.id ORDER BY i.weight, i.id').bind(user.id),
+    db.prepare("SELECT DISTINCT item_id FROM orders WHERE user_id=? AND status='paid'").bind(user.id),
   ]);
-  const me = p.results[0];
-  return { demo: true, player: { id: me.id, name: me.name }, dailyIn: Math.max(0, me.daily_at + DAY - now), inventory: inv.results };
+  const me = p.results[0], has = new Set(own.results.map(o => o.item_id));
+  return { demo: true, player: { id: me.id, name: me.name }, dailyIn: Math.max(0, me.daily_at + DAY - now), inventory: inv.results,
+    products: Object.entries(PRODUCTS).map(([id, x]) => ({ id, title: x.title, stars: x.stars, ton: Number(x.nano) / 1e9, owned: has.has(id) })) };
 }
 
 // Безкоштовний подарунок дня. Обидва запити в одній транзакції: двічі забрати не можна.
@@ -52,26 +68,44 @@ async function daily(db, user, now) {
   return upd.meta.changes ? json({ ...me, win: { id: win.id, name: win.name, rarity: win.rarity } }) : json({ ...me, error: 'too_early' }, 409);
 }
 
+async function route(req, env, { origin, pathname }) {
+  const r = `${req.method} ${pathname}`;
+  if (r === 'GET /') return text(HTML, 'text/html');
+  if (r === 'GET /app.js') return text(APP, 'text/javascript');
+  if (r === 'GET /payments.js') return text(CLIENT, 'text/javascript');
+  if (r === 'GET /tonconnect-manifest.json') {
+    const res = json({ url: origin, name: 'DROPI1X', iconUrl: SITE + '/dropi1x-site/logo.png' });
+    res.headers.set('Access-Control-Allow-Origin', '*');
+    return res;
+  }
+  if (r === 'GET /api/health') {
+    await env.DB.prepare('SELECT count(*) FROM orders').first();
+    return json({ ok: true });
+  }
+  if (req.method === 'OPTIONS' && pathname.startsWith('/api/')) return new Response(null, { status: 204, headers: HEAD });
+  if (req.method !== 'POST') return json({ error: 'not_found' }, 404);
+  if (Number(req.headers.get('Content-Length')) > 65536) return json({ error: 'too_large' }, 413);
+  if (pathname === '/api/telegram/webhook') return json(await webhook(req, env));
+  const pay = Object.hasOwn(PAY, pathname) && PAY[pathname];
+  if (!pay && pathname !== '/api/me' && pathname !== '/api/daily') return json({ error: 'not_found' }, 404);
+  const { user, error } = await login(req, env);
+  if (error) return error;
+  if (pay) {
+    const b = await req.json().catch(() => null);
+    return b && typeof b === 'object' ? json(await pay(env, user, b)) : json({ error: 'json' }, 400);
+  }
+  const now = Math.floor(Date.now() / 1000);
+  return pathname === '/api/daily' ? daily(env.DB, user, now) : json(await profile(env.DB, user, now));
+}
+
 export default {
   async fetch(req, env) {
-    const { pathname } = new URL(req.url), route = `${req.method} ${pathname}`;
+    const url = new URL(req.url);
     try {
-      if (route === 'GET /') return text(HTML, 'text/html');
-      if (route === 'GET /app.js') return text(APP, 'text/javascript');
-      if (route === 'GET /health') {
-        const r = await env.DB.prepare('SELECT count(*) AS n FROM items').first();
-        return json({ ok: true, stage: 1, demo: true, items: r.n, bot: !!env.BOT_TOKEN });
-      }
-      if (route === 'POST /api/me' || route === 'POST /api/daily') {
-        const { user, error } = await login(req, env);
-        if (error) return error;
-        const now = Math.floor(Date.now() / 1000);
-        return pathname === '/api/daily' ? await daily(env.DB, user, now) : json(await profile(env.DB, user, now));
-      }
-      return json({ error: 'not_found' }, 404);
+      return cors(req, await route(req, env, url));
     } catch (e) {
-      console.error(JSON.stringify({ route, error: String(e?.message || e) }));
-      return json({ error: 'server' }, 500);
+      if (!e.status) console.error(JSON.stringify({ path: url.pathname, error: String(e?.message || e) }));
+      return cors(req, json({ ok: false, error: e.status ? e.message : 'server' }, e.status || 500));
     }
   },
 };

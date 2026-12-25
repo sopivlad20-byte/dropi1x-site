@@ -1,0 +1,87 @@
+/* DROPI1X: оплата на фронтенді. Telegram Stars і TON Connect.
+   Підключення: telegram-web-app.js, потім <script src="https://dropi1x.sopivlad20.workers.dev/payments.js">.
+   DropiPayments.stars(itemId) і .ton(itemId) повертають 'paid' | 'pending' | 'cancelled' | 'failed'.
+   Товар видає лише сервер після підтвердження платежу. */
+(() => {
+  const API_URL = 'https://dropi1x.sopivlad20.workers.dev';
+  const MANIFEST = location.origin === 'https://sopivlad20-byte.github.io' ? location.origin + '/dropi1x-site/tonconnect-manifest.json' : API_URL + '/tonconnect-manifest.json';
+  const TC_JS = 'https://cdn.jsdelivr.net/npm/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js';
+  const TC_SRI = 'sha384-tGYH3eGsJLvV55NBjSFnMpvk3JnZSaEXXntJbG0Ir5vU2o6mojIVUQq3VsVppwt/';
+  const TEXT = { already_owned: 'Цей товар уже куплено.', stars_not_configured: 'Оплату зірками ще не налаштовано.', ton_not_configured: 'Гаманець отримувача ще не налаштовано.', too_many_orders: 'Забагато спроб. Зачекайте годину.' };
+  const oops = text => Object.assign(Error(text), { text });
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  const call = async (path, body) => {
+    const initData = window.Telegram?.WebApp?.initData;
+    if (!initData) throw oops('Відкрийте гру через Telegram.');
+    const r = await fetch(API_URL + '/api/payments/' + path, {
+      method: 'POST', headers: { Authorization: 'tma ' + initData, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if (!r.ok) throw oops(TEXT[d.error] || 'Сервер оплати недоступний. Спробуйте пізніше.');
+    return d;
+  };
+  const poll = async (path, order_id, ms) => {
+    for (const end = Date.now() + ms; Date.now() < end; await wait(4000)) {
+      const s = await call(path, { order_id }).then(d => d.status, () => 'pending');
+      if (s !== 'pending') return s;
+    }
+    return 'pending';
+  };
+
+  /* Незавершений платіж TON памʼятаємо, щоб перевірити після перезапуску. */
+  const KEY = 'dropi1x_ton_orders';
+  const list = () => { try { return JSON.parse(localStorage[KEY] || '[]'); } catch { return []; } };
+  const keep = a => { try { localStorage[KEY] = JSON.stringify(a.slice(-10)); } catch {} };
+
+  let tcP;
+  const tc = () => tcP ??= (async () => {
+    if (!window.TON_CONNECT_UI) await new Promise((ok, no) => {
+      const e = document.createElement('script');
+      Object.assign(e, { src: TC_JS, integrity: TC_SRI, crossOrigin: 'anonymous', onload: ok, onerror: () => { e.remove(); no(oops('Не вдалося завантажити TON Connect.')); } });
+      document.head.append(e);
+    });
+    const ui = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: MANIFEST, actionsConfiguration: { twaReturnUrl: 'https://t.me/Dropi1x_bot' } });
+    await ui.connectionRestored;
+    return ui;
+  })().catch(e => { tcP = null; throw e; });
+  const connect = ui => new Promise(done => {
+    const end = v => { a(); b(); done(v); };
+    const a = ui.onStatusChange(w => w && end(true), () => end(false));
+    const b = ui.onModalStateChange(s => s.status === 'closed' && s.closeReason === 'action-cancelled' && end(false));
+    ui.openModal().catch(() => end(false));
+  });
+
+  window.DropiPayments = {
+    async stars(item_id) {
+      const { order_id, link } = await call('stars/create-invoice', { item_id });
+      const s = await new Promise(r => window.Telegram.WebApp.openInvoice(link, r));
+      return s === 'cancelled' || s === 'failed' ? s : poll('status', order_id, 60e3);
+    },
+    async ton(item_id) {
+      const ui = await tc();
+      if (!ui.connected && !(await connect(ui))) return 'cancelled';
+      const o = await call('ton/create-order', { item_id });
+      if (ui.account?.chain !== o.network) {
+        await ui.disconnect();
+        throw oops(o.network === '-3' ? 'Увімкніть у гаманці тестову мережу (Testnet) і підключіть його знову.' : 'Перемкніть гаманець на основну мережу й підключіть його знову.');
+      }
+      keep([...list(), o.order_id]);
+      try {
+        await ui.sendTransaction({ validUntil: Math.floor(Date.now() / 1000) + 300, network: o.network, messages: [{ address: o.address, amount: o.amount, payload: o.payload }] });
+      } catch (e) {
+        if (/reject|cancel/i.test(e?.name + ' ' + e?.message)) { keep(list().filter(x => x !== o.order_id)); return 'cancelled'; }
+        throw e;
+      }
+      const s = await poll('ton/verify', o.order_id, 180e3);
+      if (s !== 'pending') keep(list().filter(x => x !== o.order_id));
+      return s;
+    },
+    async resume() {
+      for (const order_id of list()) {
+        const s = await call('ton/verify', { order_id }).then(d => d.status, () => 'pending');
+        if (s !== 'pending') keep(list().filter(x => x !== order_id));
+      }
+    },
+  };
+})();

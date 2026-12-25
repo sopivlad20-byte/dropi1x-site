@@ -12,8 +12,8 @@ button:disabled{background:#1f2333;color:#9aa1bf}button:focus-visible{outline:2p
 </style></head><body>
 <h1>DROPI1X</h1><p class="mut">Тестова версія. Предмети демонстраційні й нічого не коштують.</p>
 <p id="msg" role="status">Завантаження…</p>
-<main id="app" hidden><button id="day">Відкрити подарунок дня</button><h2>Колекція</h2><div id="inv"></div></main>
-<script src="https://telegram.org/js/telegram-web-app.js"></script><script src="/app.js"></script>
+<main id="app" hidden><button id="day">Відкрити подарунок дня</button><h2>Колекція</h2><div id="inv"></div><h2>Магазин</h2><p class="mut">Тестова оплата. Зірки списуються справжні, TON іде в тестовій мережі.</p><div id="shop"></div></main>
+<script src="https://telegram.org/js/telegram-web-app.js"></script><script src="/payments.js"></script><script src="/app.js"></script>
 </body></html>`;
 
 export const APP = `const $ = id => document.getElementById(id), tg = window.Telegram && Telegram.WebApp;
@@ -33,6 +33,11 @@ const show = d => {
     e.append(m, i.name + (i.n > 1 ? ' ×' + i.n : ''));
     return e;
   }));
+  $('shop').replaceChildren(...d.products.flatMap(p => {
+    const t = document.createElement('p'); t.textContent = p.title + (p.owned ? ' · куплено' : '');
+    const b = (name, how) => { const e = document.createElement('button'); e.textContent = name; e.onclick = () => buy(how, p.id); return e; };
+    return p.owned ? [t] : [t, b(p.stars + ' ⭐ Telegram Stars', 'stars'), b(p.ton + ' TON', 'ton')];
+  }));
   if (!d.inventory.length) $('inv').textContent = 'Поки порожньо';
 };
 const ERR = { not_configured: 'Сервер працює, але бота ще не підключено.', unauthorized: 'Telegram не підтвердив вхід. Закрийте й відкрийте гру знову.', server: 'Помилка сервера. Спробуйте пізніше.' };
@@ -45,7 +50,15 @@ const call = async path => {
   else say('Вітаємо, ' + d.player.name + '!');
 };
 const run = path => call(path).catch(() => say('Немає звʼязку з сервером.'));
+const PAID = { paid: 'Оплату підтверджено.', pending: 'Платіж обробляється. Перевіримо ще раз, коли відкриєте гру.', cancelled: 'Оплату скасовано.', failed: 'Оплата не пройшла.' };
+const buy = async (how, id) => {
+  const all = [...document.querySelectorAll('#shop button')];
+  all.forEach(e => { e.disabled = true; }); say('Очікуємо оплату…');
+  let t;
+  try { t = PAID[await DropiPayments[how](id)]; } catch (e) { t = e.text || 'Не вдалося оплатити. Спробуйте ще раз.'; }
+  await run('/api/me'); all.forEach(e => { e.disabled = false; }); say(t);
+};
 $('day').onclick = () => { $('day').disabled = true; run('/api/daily').finally(tick); };
 setInterval(() => { if (left > 0) { left--; tick(); } }, 1000);
-if (tg && tg.initData) { tg.ready(); tg.expand(); run('/api/me'); } else say('Відкрийте гру через Telegram.');
+if (tg && tg.initData) { tg.ready(); tg.expand(); DropiPayments.resume().catch(() => {}).then(() => run('/api/me')); } else say('Відкрийте гру через Telegram.');
 `;

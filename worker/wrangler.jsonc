@@ -1,10 +1,13 @@
 {
   "name": "dropi1x",
   "main": "src/index.js",
+  "workers_dev": true,
+  "preview_urls": false,
   "compatibility_date": "2026-12-25",
   "observability": { "enabled": true, "traces": { "enabled": true } },
+  "vars": { "TON_NETWORK": "testnet" },
   "d1_databases": [
     { "binding": "DB", "database_name": "dropi1x-db", "database_id": "22a267e8-f214-42d6-8b8f-f84ee6bb9811", "migrations_dir": "migrations" }
   ]
-  // Секрети BOT_TOKEN і ALLOWED_TG_IDS задаються лише в Cloudflare, не тут.
+  // Секрети BOT_TOKEN, ALLOWED_TG_IDS, WEBHOOK_SECRET, RECEIVER_WALLET, TON_API_KEY задаються лише в Cloudflare, не тут.
 }
