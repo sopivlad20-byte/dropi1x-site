@@ -8,7 +8,7 @@
   // build.mjs копіює основну гру з кореня репозиторію в public/
   "build": { "command": "node build.mjs" },
   "assets": { "directory": "./public" },
-  "vars": { "PAYMENTS": "live", "TON_NETWORK": "testnet" },
+    "vars": { "PAYMENTS": "live", "TON_NETWORK": "mainnet" },
   "d1_databases": [
     { "binding": "DB", "database_name": "dropi1x-db", "database_id": "22a267e8-f214-42d6-8b8f-f84ee6bb9811", "migrations_dir": "migrations" }
   ]
