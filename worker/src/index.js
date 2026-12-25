@@ -23,8 +23,8 @@ const cors = (req, res) => {
   return r;
 };
 const PAY = {
-  '/api/payments/stars/create-invoice': (env, user, b) =>  createInvoice(env, user, b); },
-  '/api/payments/ton/create-order': (env, user, b) =>  createTon(env, user, b); },
+  '/api/payments/stars/create-invoice': (env, user, b) => createInvoice(env, user, b),
+'/api/payments/ton/create-order': (env, user, b) => createTon(env, user, b),
   '/api/payments/ton/verify': verifyTon, '/api/payments/status': orderStatus,
   '/api/wallet': wallet, '/api/withdraw': withdraw, '/api/pass': buyPass, '/api/live': feed, '/api/win': win,
 };
