@@ -1,0 +1,51 @@
+export const HTML = `<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><title>DROPI1X · тест</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0 auto;max-width:480px;padding:20px 16px;background:#0f111a;color:#f7f7ff;font:500 16px/1.45 system-ui,sans-serif}
+h1{font-size:24px;margin:0}h2{font-size:18px;margin:28px 0 12px}p{margin:8px 0}.mut{color:#9aa1bf}
+button{width:100%;min-height:52px;margin-top:16px;border:0;border-radius:14px;background:#4f63f0;color:#fff;font:600 17px system-ui;cursor:pointer}
+button:disabled{background:#1f2333;color:#9aa1bf}button:focus-visible{outline:2px solid #aab4ff;outline-offset:2px}
+#inv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#inv div{background:#171a27;border-radius:14px;padding:10px;text-align:center;font-size:14px}
+#inv img{width:100%;aspect-ratio:1;object-fit:contain}[hidden]{display:none}
+</style></head><body>
+<h1>DROPI1X</h1><p class="mut">Тестова версія. Предмети демонстраційні й нічого не коштують.</p>
+<p id="msg" role="status">Завантаження…</p>
+<main id="app" hidden><button id="day">Відкрити подарунок дня</button><h2>Колекція</h2><div id="inv"></div></main>
+<script src="https://telegram.org/js/telegram-web-app.js"></script><script src="/app.js"></script>
+</body></html>`;
+
+export const APP = `const $ = id => document.getElementById(id), tg = window.Telegram && Telegram.WebApp;
+const IMG = 'https://sopivlad20-byte.github.io/dropi1x-site/i/';
+let left = 0;
+const say = t => { $('msg').textContent = t; };
+const tick = () => {
+  const b = $('day'), z = n => String(n).padStart(2, '0');
+  b.disabled = left > 0;
+  b.textContent = left > 0 ? 'Наступний через ' + z(left / 3600 | 0) + ':' + z((left / 60 | 0) % 60) + ':' + z(left % 60) : 'Відкрити подарунок дня';
+};
+const show = d => {
+  left = d.dailyIn; tick(); $('app').hidden = false;
+  $('inv').replaceChildren(...d.inventory.map(i => {
+    const e = document.createElement('div'), m = new Image();
+    m.src = IMG + i.id + '.webp'; m.alt = '';
+    e.append(m, i.name + (i.n > 1 ? ' ×' + i.n : ''));
+    return e;
+  }));
+  if (!d.inventory.length) $('inv').textContent = 'Поки порожньо';
+};
+const ERR = { not_configured: 'Сервер працює, але бота ще не підключено.', unauthorized: 'Telegram не підтвердив вхід. Закрийте й відкрийте гру знову.', server: 'Помилка сервера. Спробуйте пізніше.' };
+const call = async path => {
+  const r = await fetch(path, { method: 'POST', headers: { Authorization: 'tma ' + tg.initData } }), d = await r.json();
+  if (d.player) show(d);
+  if (d.win) say('Ви отримали: ' + d.win.name);
+  else if (d.error === 'closed_test') say('Це закритий тест. Ваш Telegram ID: ' + d.id);
+  else if (d.error && d.error !== 'too_early') say(ERR[d.error] || ERR.server);
+  else say('Вітаємо, ' + d.player.name + '!');
+};
+const run = path => call(path).catch(() => say('Немає звʼязку з сервером.'));
+$('day').onclick = () => { $('day').disabled = true; run('/api/daily').finally(tick); };
+setInterval(() => { if (left > 0) { left--; tick(); } }, 1000);
+if (tg && tg.initData) { tg.ready(); tg.expand(); run('/api/me'); } else say('Відкрийте гру через Telegram.');
+`;
