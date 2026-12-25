@@ -45,8 +45,7 @@ CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions(h TEXT PRIMARY KEY, until INTEGER NOT NULL);`);
 const one = (s, ...a) => db.prepare(s).get(...a), all = (s, ...a) => db.prepare(s).all(...a), run = (s, ...a) => db.prepare(s).run(...a);
 if (!one("SELECT v FROM settings WHERE k='start'")) {
-  run("INSERT INTO settings VALUES('start','10000')");
-  run("INSERT OR IGNORE INTO promos(code,stars) VALUES('DROPI1X',5000)");
+  run("INSERT INTO settings VALUES('start','0')");
 }
 const start = () => +one("SELECT v FROM settings WHERE k='start'").v;
 const tx = f => { db.exec('BEGIN IMMEDIATE'); try { const r = f(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
@@ -185,7 +184,7 @@ http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://x'), p = u.pathname, post = req.method === 'POST';
     if (p === '/config.js') return res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-store' })
-      .end(`window.DROPI={server:true,start:${start()}};window.DROPI_PAY=${PAY ? '{api:location.origin,demo:false}' : '{demo:true}'};`);
+      .end(`window.DROPI={server:true,start:${start()}};window.DROPI_PAY=${PAY ? '{api:location.origin,demo:false}' : '{demo:false}'};`);
     if (p === '/tonconnect-manifest.json' && E.PUBLIC_URL) return send(200, { url: E.PUBLIC_URL, name: 'DROPI1X', iconUrl: E.PUBLIC_URL + '/logo.png' }, { 'Access-Control-Allow-Origin': '*' });
     if (p === '/health') return send(200, { ok: true });
     if (PAY && (p === '/tg' || p.startsWith('/api/pay/'))) return send(200, await PAY.payRoute(req, p));

@@ -114,6 +114,7 @@
 
   const P = window.DropiPay = {
     demo: CFG.demo ?? (!CFG.api && !inTg), // демо: віртуальні зірки, гроші не списуються
+    ready: !!CFG.api,       // чи підключено сервер оплати
     rate: 0,                 // зірок за 1 GRAM
     init(a) {
       app = a;
