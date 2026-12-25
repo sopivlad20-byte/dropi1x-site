@@ -1,0 +1,9 @@
+{
+  "name": "dropi1x",
+  "version": "1.0.0",
+  "private": true,
+  "main": "app.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "start": "node app.js", "webhook": "node server.mjs webhook" },
+  "dependencies": { "@ton/core": "0.63.1" }
+}
