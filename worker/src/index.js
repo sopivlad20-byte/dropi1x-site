@@ -56,7 +56,7 @@ async function profile(db, user, now) {
     db.prepare("SELECT DISTINCT item_id FROM orders WHERE user_id=? AND status='paid'").bind(user.id),
   ]);
   const me = p.results[0], has = new Set(own.results.map(o => o.item_id));
-  return { demo: true, player: { id: me.id, name: me.name }, dailyIn: Math.max(0, me.daily_at + DAY - now), inventory: inv.results,
+    return { demo: false, player: { id: me.id, name: me.name }, dailyIn: Math.max(0, me.daily_at + DAY - now), inventory: inv.results,
     balance: await balanceOf(db, user.id),
     products: Object.entries(PRODUCTS).filter(([, x]) => !x.credit).map(([id, x]) => ({ id, title: x.title, stars: x.stars, ton: Number(x.nano) / 1e9, owned: has.has(id) })) };
 }
