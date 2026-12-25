@@ -1,9 +1,10 @@
-// DROPI1X: закритий тест. Вхід, подарунок дня, оплата фіксованих товарів. Без ставок і платних кейсів.
+// DROPI1X: вхід для всіх; оплата й вивід лише для тестерів. Реальний баланс не йде у ставки й платні кейси.
 import { verifyInitData } from './telegram.js';
 import { HTML, APP } from './page.js';
 import CLIENT from './payments.client.txt';
 import { ADMIN_HTML, ADMIN_APP } from './admin.js';
-import { balanceOf, wallet, withdraw, admin, isAdmin } from './ledger.js';
+import { balanceOf, wallet, withdraw, buyPass, admin, isAdmin, testerOnly } from './ledger.js';
+import { feed, win } from './social.js';
 import { PRODUCTS, createInvoice, createTon, verifyTon, orderStatus, webhook, live } from './payments.js';
 
 const DAY = 86400, SITE = 'https://sopivlad20-byte.github.io';
@@ -22,9 +23,10 @@ const cors = (req, res) => {
   return r;
 };
 const PAY = {
-  '/api/payments/stars/create-invoice': createInvoice, '/api/payments/ton/create-order': createTon,
+  '/api/payments/stars/create-invoice': (env, user, b) => { testerOnly(user); return createInvoice(env, user, b); },
+  '/api/payments/ton/create-order': (env, user, b) => { testerOnly(user); return createTon(env, user, b); },
   '/api/payments/ton/verify': verifyTon, '/api/payments/status': orderStatus,
-  '/api/wallet': wallet, '/api/withdraw': withdraw,
+  '/api/wallet': wallet, '/api/withdraw': withdraw, '/api/pass': buyPass, '/api/live': feed, '/api/win': win,
 };
 const ADMIN = '/api/admin/';
 
@@ -41,9 +43,8 @@ async function login(req, env) {
   const h = req.headers.get('Authorization') || '';
   const user = h.startsWith('tma ') ? await verifyInitData(h.slice(4), env.BOT_TOKEN) : null;
   if (!user) return { error: json({ error: 'unauthorized' }, 401) };
-  // Закритий тест: порожній список означає, що не пускаємо нікого.
-  const allowed = String(env.ALLOWED_TG_IDS || '').split(',').map(s => s.trim());
-  if (!allowed.includes(String(user.id))) return { error: json({ error: 'closed_test', id: user.id }, 403) };
+  // Грати можуть усі. ALLOWED_TG_IDS тепер визначає тестерів справжньої оплати; порожній список = нікого.
+  user.tester = isAdmin(env, user) || String(env.ALLOWED_TG_IDS || '').split(',').map(s => s.trim()).includes(String(user.id));
   return { user };
 }
 
@@ -94,7 +95,7 @@ async function route(req, env, { origin, pathname }) {
   if (req.method === 'OPTIONS' && pathname.startsWith('/api/')) return new Response(null, { status: 204, headers: HEAD });
   if (req.method !== 'POST') return json({ error: 'not_found' }, 404);
   if (Number(req.headers.get('Content-Length')) > 65536) return json({ error: 'too_large' }, 413);
-  if (pathname === '/api/telegram/webhook') return json(await webhook(req, env));
+  if (pathname === '/api/telegram/webhook') return json(await webhook(req, env, origin));
   const adm = pathname.startsWith(ADMIN) && Object.hasOwn(admin, pathname.slice(ADMIN.length)) && admin[pathname.slice(ADMIN.length)];
   const pay = adm || Object.hasOwn(PAY, pathname) && PAY[pathname];
   if (!pay && pathname !== '/api/me' && pathname !== '/api/daily') return json({ error: 'not_found' }, 404);

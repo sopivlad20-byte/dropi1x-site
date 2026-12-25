@@ -15,11 +15,11 @@ const sign = (user, date = Math.floor(Date.now() / 1000), token = TOKEN) => {
 };
 const make = async (bindings, outboundService) => {
   const mf = new Miniflare({
-    modules: ['index.js', 'telegram.js', 'page.js', 'payments.js', 'ton.js', 'ledger.js', 'admin.js', 'payments.client.txt'].map(f => ({ type: f.endsWith('.txt') ? 'Text' : 'ESModule', path: '/src/' + f, contents: fs.readFileSync(new URL('src/' + f, D), 'utf8') })),
+    modules: ['index.js', 'telegram.js', 'page.js', 'payments.js', 'ton.js', 'ledger.js', 'admin.js', 'social.js', 'payments.client.txt'].map(f => ({ type: f.endsWith('.txt') ? 'Text' : 'ESModule', path: '/src/' + f, contents: fs.readFileSync(new URL('src/' + f, D), 'utf8') })),
     modulesRoot: '/src', compatibilityDate: '2026-01-01', d1Databases: ['DB'], bindings, ...(outboundService && { outboundService }),
   });
   const db = await mf.getD1Database('DB');
-  for (const f of ['0001_init.sql', '0002_demo_items.sql', '0003_orders.sql', '0004_one_paid.sql', '0005_withdrawals.sql'])
+  for (const f of ['0001_init.sql', '0002_demo_items.sql', '0003_orders.sql', '0004_one_paid.sql', '0005_withdrawals.sql', '0006_social.sql'])
     for (const s of fs.readFileSync(new URL('migrations/' + f, D), 'utf8').split(/;\n/)) if (s.trim()) await db.prepare(s).run();
   return { mf, db, call: (path, init, body) => mf.dispatchFetch('http://x' + path, { method: 'POST', headers: init ? { Authorization: 'tma ' + init } : {}, body: body && JSON.stringify(body) }) };
 };
@@ -32,7 +32,7 @@ test('авторизація і подарунок дня', async t => {
   assert.equal((await call('/api/me', sign({ id: 1 }, now, 'other'))).status, 401);
   assert.equal((await call('/api/me', me.replace('id%22%3A1', 'id%22%3A2'))).status, 401);
   assert.equal((await call('/api/me', sign({ id: 1 }, now - 90000))).status, 401);
-  assert.equal((await call('/api/me', sign({ id: 3 }))).status, 403);
+  assert.equal((await call('/api/me', sign({ id: 3 }))).status, 200); // грати можуть усі
   const a = await (await call('/api/me', me)).json();
   assert.deepEqual([a.player, a.dailyIn, a.inventory], [{ id: 1, name: 'Тест' }, 0, []]);
   const s = (await Promise.all(Array.from({ length: 8 }, () => call('/api/daily', me)))).map(r => r.status).sort();
@@ -49,7 +49,9 @@ test('без секретів нікого не пускає', async t => {
   const a = await make({}), b = await make({ BOT_TOKEN: TOKEN });
   t.after(() => Promise.all([a.mf.dispose(), b.mf.dispose()]));
   assert.equal((await a.call('/api/me', sign({ id: 1 }))).status, 503);
-  assert.equal((await b.call('/api/me', sign({ id: 1 }))).status, 403);
+  assert.equal((await b.call('/api/me', sign({ id: 1 }))).status, 200);
+  for (const p of ['payments/stars/create-invoice', 'payments/ton/create-order', 'withdraw', 'pass']) assert.equal((await (await b.call('/api/' + p, sign({ id: 1 }), { item_id: 'topup_1', stars: 1 })).json()).error, 'payments_closed');
+  assert.equal((await b.call('/api/admin/list', sign({ id: 1 }), {})).status, 403);
   assert.deepEqual(await (await a.mf.dispatchFetch('http://x/api/health')).json(), { ok: true, payments: 'demo' });
 });
 
@@ -149,7 +151,7 @@ test('оплата Stars і TON', async t => {
   assert.equal(evil.headers.get('Access-Control-Allow-Origin'), null);
   const js = await (await mf.dispatchFetch('http://x/payments.js')).text();
   new Function(js);
-  assert.equal(fs.readFileSync(new URL('schema.sql', D), 'utf8'), ['0003_orders.sql', '0004_one_paid.sql', '0005_withdrawals.sql'].map(f => fs.readFileSync(new URL('migrations/' + f, D), 'utf8')).join(''));
+  assert.equal(fs.readFileSync(new URL('schema.sql', D), 'utf8'), ['0003_orders.sql', '0004_one_paid.sql', '0005_withdrawals.sql', '0006_social.sql'].map(f => fs.readFileSync(new URL('migrations/' + f, D), 'utf8')).join(''));
 });
 
 test('без PAYMENTS=live нічого не йде в Telegram', async t => {
@@ -216,4 +218,37 @@ test('вивід: заморожування, відхилення, виплат
   assert.equal((await post('admin/approve', adm, { id: open.id }))[1].error, 'negative_balance');
   const main = await make({ ...env, TON_NETWORK: 'mainnet' }); t.after(() => main.mf.dispose());
   assert.equal((await (await main.call('/api/withdraw', one, { stars: 1, address })).json()).error, 'withdrawals_test_only');
+});
+
+test('реферали 3%, Пас з балансу, LIVE, онлайн', async t => {
+  const sent = [];
+  const { mf, db, call } = await make({ BOT_TOKEN: TOKEN, ALLOWED_TG_IDS: '1,2', WEBHOOK_SECRET: 'hook', PAYMENTS: 'live', TON_NETWORK: 'testnet' }, async r => { sent.push(await r.json()); return Response.json({ ok: true, result: true }); });
+  t.after(() => mf.dispose());
+  const post = async (p, id, b = {}) => { const r = await call('/api/' + p, sign({ id, first_name: 'Ім' + id }), b); return [r.status, await r.json()]; };
+  const start = (id, code) => mf.dispatchFetch('http://x/api/telegram/webhook', { method: 'POST', headers: { 'X-Telegram-Bot-Api-Secret-Token': 'hook' }, body: JSON.stringify({ message: { text: '/start' + (code ? ' ' + code : ''), from: { id, language_code: 'uk' }, chat: { id, type: 'private' } } }) });
+  const paid = (id, u, n) => db.prepare("INSERT INTO orders(id,user_id,item_id,amount,currency,status,tx_hash) VALUES(?1,?2,?3,'1','XTR','paid',?1)").bind(id, u, 'topup_' + n).run();
+  await post('wallet', 1);
+  await start(1, 'ref_1'); await start(5, 'ref_999'); await start(2, 'ref_1'); await start(2, 'ref_5');
+  assert.equal(sent.at(-1).reply_markup.inline_keyboard[0][0].web_app.url, 'http://x/');
+  await post('wallet', 6); await start(6, 'ref_1'); // уже грав: запросника не змінити
+  assert.deepEqual((await db.prepare('SELECT user_id,referrer_id FROM referrals').all()).results, [{ user_id: 2, referrer_id: 1 }]);
+  await paid('a', 2, 100); await paid('b', 2, 50);
+  let w = (await post('wallet', 1))[1];
+  assert.deepEqual([w.balance, w.ref, w.pay], [4, { friends: 1, stars: 150, income: 4.5 }, true]);
+  assert.deepEqual(w.history.map(h => [h.kind, h.stars]).sort(), [['referral', 1.5], ['referral', 3]]);
+  await db.prepare("UPDATE orders SET status='failed' WHERE id='a'").run();
+  assert.equal((await post('wallet', 1))[1].balance, 1);
+  // Пас
+  assert.equal((await post('pass', 1))[1].error, 'low_balance');
+  for (let i = 0; i < 6; i++) await paid('p' + i, 1, 100);
+  const r = await Promise.all([1, 2, 3].map(() => post('pass', 1)));
+  assert.ok(r.every(x => x[0] === 200 && x[1].pass)); w = (await post('wallet', 1))[1];
+  assert.deepEqual([w.balance, w.pass], [101, true]);
+  assert.equal((await post('withdraw', 1, { stars: 102, address: '0:' + 'a'.repeat(64) }))[1].error, 'low_balance');
+  // LIVE: частота обмежена, ніки англійські, ID та імена не видно
+  await post('win', 1, { item: 'krn' }); await post('win', 1, { item: 'rkt' }); await post('win', 6, { item: 'mis-2' });
+  assert.equal((await post('win', 6, { item: '<b>' }))[0], 400);
+  const l = (await post('live', 6))[1];
+  assert.deepEqual([l.online, l.wins.map(x => x.item)], [2, ['mis-2', 'krn']]);
+  assert.ok(l.wins.every(x => /^[A-Z][a-z]+[A-Z][a-z]+\d\d$/.test(x.nick) && Object.keys(x).join() === 'id,nick,item'));
 });

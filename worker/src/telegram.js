@@ -16,6 +16,6 @@ export async function verifyInitData(initData, token, now = Math.floor(Date.now(
   if (!(age <= maxAge && age >= -300)) return null;
   try {
     const u = JSON.parse(p.get('user'));
-    return Number.isSafeInteger(u.id) && u.id > 0 ? { id: u.id, name: String(u.first_name || '').slice(0, 32) } : null;
+    return Number.isSafeInteger(u.id) && u.id > 0 ? { id: u.id, name: String(u.first_name || '').slice(0, 32), start: (p.get('start_param') || '').slice(0, 64) } : null;
   } catch { return null; }
 }

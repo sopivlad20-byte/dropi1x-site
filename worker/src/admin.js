@@ -22,7 +22,7 @@ dialog{width:min(560px,calc(100% - 20px));max-height:88dvh;border:1px solid #2a2
 export const ADMIN_APP = `const $ = id => document.getElementById(id), P = window.DropiPayments, tg = window.Telegram && Telegram.WebApp;
 const NAME = { '': 'Усі', pending: 'Очікують', approved: 'На підписі', paid: 'Виплачені', rejected: 'Відхилені', failed: 'Не пройшло' };
 const STATE = { pending: 'Очікує', approved: 'На підписі', paid: 'Виплачено', rejected: 'Відхилено' };
-const KIND = { topup: 'Поповнення', purchase: 'Покупка', withdrawal: 'Вивід' };
+const KIND = { topup: 'Поповнення', purchase: 'Покупка', withdrawal: 'Вивід', pass: 'VIP-пас', referral: 'Реферальний бонус' };
 let tab = 'pending', busy = false;
 const say = t => { $('msg').textContent = t; };
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -69,7 +69,7 @@ const person = async id => {
       ...u.history.map(h => {
         const c = el('div', null, 'card'), t = el('div', null, 'top');
         t.append(el('span', KIND[h.kind] + (h.item === 'frame_gold' ? ': золота рамка' : '')), el('span', h.stars ? (h.stars > 0 ? '+' : '') + h.stars + ' ⭐' : ''));
-        const s = el('p', null, 'sm'); s.append(el('span', h.kind === 'withdrawal' || h.status !== 'pending' ? { paid: 'Виконано', failed: 'Повернуто або не пройшло' }[h.status] || STATE[h.status] : 'Не оплачено', h.status), ' · ' + when(h.created_at) + ' · ' + (h.currency === 'TON' ? ton(h.amount) : h.amount + ' Stars'));
+        const s = el('p', null, 'sm'); s.append(el('span', h.kind === 'withdrawal' || h.status !== 'pending' ? { paid: 'Виконано', failed: 'Повернуто або не пройшло' }[h.status] || STATE[h.status] : 'Не оплачено', h.status), ' · ' + when(h.created_at) + ' · ' + (h.currency === 'TON' ? ton(h.amount) : h.currency === 'BAL' ? 'з балансом' : h.amount + ' Stars'));
         c.append(t, s); if (h.tx_hash) c.append(h.currency === 'TON' ? txLink(h.tx_hash) : el('p', 'ID платежу: ' + h.tx_hash, 'mut sm'));
         return c;
       }), ...(u.history.length ? [] : [el('p', 'Операцій ще немає.', 'mut')]));

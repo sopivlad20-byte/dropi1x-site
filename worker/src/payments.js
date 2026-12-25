@@ -1,5 +1,6 @@
 // Оплата: Telegram Stars (XTR) і TON. Ціни задає лише сервер.
 // Баланс рахується з оплачених замовлень. Ставки й платні кейси до нього не підключені.
+import { refer } from './social.js';
 import { rawAddress, walletAddress, commentBoc, findPayment } from './ton.js';
 
 export const PRODUCTS = {
@@ -108,7 +109,12 @@ async function sameSecret(a, b) {
   const [x, y] = await Promise.all([h(a), h(b)]);
   return x.reduce((d, v, i) => d | v ^ y[i], 0) === 0;
 }
-export async function webhook(req, env) {
+const START = {
+  uk: ['Відкривай кейси, збирай подарунки й проходь Пас. Ігри йдуть на демо-зірках.', 'Грати'],
+  ru: ['Открывай кейсы, собирай подарки и проходи Пасс. Игры идут на демо-звёздах.', 'Играть'],
+  en: ['Open cases, collect gifts and level up your Pass. Games use demo stars.', 'Play'],
+};
+export async function webhook(req, env, origin) {
   if (!live(env)) throw fail('payments_disabled', 403);
   if (!env.BOT_TOKEN || !env.WEBHOOK_SECRET) throw fail('not_configured', 503);
   if (!(await sameSecret(req.headers.get('X-Telegram-Bot-Api-Secret-Token') || '', env.WEBHOOK_SECRET))) throw fail('unauthorized', 401);
@@ -125,6 +131,11 @@ export async function webhook(req, env) {
     } else console.error(JSON.stringify({ event: 'check_manually', id: p.invoice_payload, tx }));
   } else if (m?.refunded_payment) {
     await env.DB.prepare("UPDATE orders SET status='failed' WHERE tx_hash=? AND currency='XTR'").bind(m.refunded_payment.telegram_payment_charge_id).run();
+  } else if (/^\/start\b/.test(m?.text || '') && m.chat.type === 'private') {
+    await refer(env.DB, m.from.id, m.text.split(/\s+/)[1]);
+    const [text, play] = START[m.from.language_code?.slice(0, 2)] || START.en;
+    await bot(env, 'sendMessage', { chat_id: m.chat.id, text, reply_markup: { inline_keyboard: [[{ text: play, web_app: { url: origin + '/' } }]] } })
+      .catch(e => console.error(JSON.stringify({ event: 'reply', error: e.message })));
   } else if (/^\/(paysupport|support|terms)\b/.test(m?.text || '')) {
     await bot(env, 'sendMessage', { chat_id: m.chat.id, text: m.text.startsWith('/terms')
       ? 'DROPI1X: закритий тест. Умови продажу ще не опубліковано.'
