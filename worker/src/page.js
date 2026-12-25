@@ -113,8 +113,7 @@ setInterval(() => { if (left > 0) { left--; tick(); } }, 1000);
     const d = await (await fetch('/api/products')).json();
     items = d.items; real = d.live && inTg;
   } catch { return say('Немає звʼязку з сервером.'); }
-  $('note').textContent = '';
-```[cite: 10, 11]
+ $('note').textContent = '';
   if (!inTg) return;
   await run('/api/me');
   if (real) { await DropiPayments.resume().catch(() => {}); run('/api/me'); }
