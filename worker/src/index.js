@@ -23,8 +23,8 @@ const cors = (req, res) => {
   return r;
 };
 const PAY = {
-  '/api/payments/stars/create-invoice': (env, user, b) => { testerOnly(user); return createInvoice(env, user, b); },
-  '/api/payments/ton/create-order': (env, user, b) => { testerOnly(user); return createTon(env, user, b); },
+  '/api/payments/stars/create-invoice': (env, user, b) =>  createInvoice(env, user, b); },
+  '/api/payments/ton/create-order': (env, user, b) =>  createTon(env, user, b); },
   '/api/payments/ton/verify': verifyTon, '/api/payments/status': orderStatus,
   '/api/wallet': wallet, '/api/withdraw': withdraw, '/api/pass': buyPass, '/api/live': feed, '/api/win': win,
 };
@@ -44,7 +44,7 @@ async function login(req, env) {
   const user = h.startsWith('tma ') ? await verifyInitData(h.slice(4), env.BOT_TOKEN) : null;
   if (!user) return { error: json({ error: 'unauthorized' }, 401) };
   // Грати можуть усі. ALLOWED_TG_IDS тепер визначає тестерів справжньої оплати; порожній список = нікого.
-  user.tester = isAdmin(env, user) || String(env.ALLOWED_TG_IDS || '').split(',').map(s => s.trim()).includes(String(user.id));
+  user.tester = true;
   return { user };
 }
 
