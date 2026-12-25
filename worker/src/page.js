@@ -54,7 +54,7 @@ const call = async path => {
   const r = await fetch(path, { method: 'POST', headers: { Authorization: 'tma ' + tg.initData } }), d = await r.json();
   if (d.player) show(d);
   if (d.win) say('Ви отримали: ' + d.win.name);
-  else if (d.error === 'closed_test') say('Це закритий тест. Ваш Telegram ID: ' + d.id);
+  else if (d.error === 'closed_test') say('Доступ обмежено. Ваш Telegram ID: ' + d.id);
   else if (d.error && d.error !== 'too_early') say(ERR[d.error] || ERR.server);
   else say('Вітаємо, ' + d.player.name + '!');
 };
@@ -68,7 +68,7 @@ const buy = async (method, p) => {
   busy = true; $('top').close();
   let t;
   try {
-    if (!real) t = await DropiPayments.demo(p) === 'demo' ? 'Демо-оплату завершено. Зірки не списано.' : 'Демо-оплату скасовано.';
+    if (!real) t = 'Оплата тимчасово недоступна.';
     else { say('Очікуємо оплату…'); t = PAID[await DropiPayments[method](p.id)]; }
   } catch (e) { console.error(e); t = e.text || 'Не вдалося оплатити. Спробуйте ще раз.'; }
   if (real) await run('/api/me');
@@ -113,8 +113,8 @@ setInterval(() => { if (left > 0) { left--; tick(); } }, 1000);
     const d = await (await fetch('/api/products')).json();
     items = d.items; real = d.live && inTg;
   } catch { return say('Немає звʼязку з сервером.'); }
-  $('note').textContent = real ? 'Закритий тест. Зірки списуються справжні, TON іде в тестовій мережі.' : 'Демонстрація. Зірки не списуються.';
-  shop(new Set()); sheet();
+  $('note').textContent = '';
+```[cite: 10, 11]
   if (!inTg) return;
   await run('/api/me');
   if (real) { await DropiPayments.resume().catch(() => {}); run('/api/me'); }
