@@ -136,11 +136,10 @@ export async function webhook(req, env, origin) {
     const [text, play] = START[m.from.language_code?.slice(0, 2)] || START.en;
     await bot(env, 'sendMessage', { chat_id: m.chat.id, text, reply_markup: { inline_keyboard: [[{ text: play, web_app: { url: origin + '/' } }]] } })
       .catch(e => console.error(JSON.stringify({ event: 'reply', error: e.message })));
-  } else if (/^\/(paysupport|support|terms)\b/.test(m?.text || '')) {
-          ? 'DROPI1X: умови продажу ще не опубліковано.'
-      : 'DROPI1X: з питань оплати зверніться до підтримки бота.'
-      : 'DROPI1X: закритий тест. З питань оплати зверніться до власника бота.' })
+   } else if (/^\/(paysupport|support|terms)\b/.test(m?.text || '')) {
+    await bot(env, 'sendMessage', { chat_id: m.chat.id, text: m.text.startsWith('/terms')
+      ? 'DROPI1X: умови продажу ще не опубліковано.'
+      : 'DROPI1X: з питань оплати зверніться до підтримки бота.' })
       .catch(e => console.error(JSON.stringify({ event: 'reply', error: e.message }))); // інакше Telegram повторюватиме запит
-  }
   return { ok: true };
 }
