@@ -1,9 +1,11 @@
-// Оплата Telegram Stars (XTR). Ціни задає лише сервер. Без PAYMENTS=live вимкнена повністю.
+// Оплата: Telegram Stars (XTR) і TON. Ціни задає лише сервер.
 // Продаються тільки товари з фіксованим вмістом: без кейсів, ставок і поповнення балансу.
+import { rawAddress, walletAddress, commentBoc, findPayment } from './ton.js';
 
 export const PRODUCTS = {
-  frame_gold: { title: 'Золота рамка профілю', about: 'Оформлення профілю DROPI1X. Тестовий товар.', stars: 1 },
+  frame_gold: { title: 'Золота рамка профілю', about: 'Оформлення профілю DROPI1X. Тестовий товар.', stars: 1, nano: '10000000' },
 };
+// Без PAYMENTS=live нові рахунки й webhook вимкнені.
 export const live = env => env.PAYMENTS === 'live';
 const fail = (error, status) => Object.assign(Error(error), { status });
 const log = (event, data) => console.log(JSON.stringify({ event, ...data }));
@@ -22,31 +24,38 @@ async function bot(env, method, body) {
 const owned = (db, user, item) => db.prepare("SELECT 1 FROM orders WHERE user_id=? AND item_id=? AND status='paid'").bind(user, item).first();
 const getOrder = (db, id) => db.prepare("SELECT *, CAST(strftime('%s',created_at) AS INTEGER) AS created FROM orders WHERE id=?").bind(String(id || '')).first();
 
-async function createOrder(db, user, itemId) {
+async function createOrder(db, user, itemId, currency) {
   const p = Object.hasOwn(PRODUCTS, itemId) && PRODUCTS[itemId];
   if (!p) throw fail('unknown_item', 400);
   if (await owned(db, user.id, itemId)) throw fail('already_owned', 409);
   const id = 'd1x' + [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
-  const amount = String(p.stars);
-  const r = await db.prepare(`INSERT INTO orders(id,user_id,item_id,amount,currency) SELECT ?1,?2,?3,?4,'XTR'
-    WHERE (SELECT count(*) FROM orders WHERE user_id=?2 AND created_at>datetime('now','-1 hour'))<30`).bind(id, user.id, itemId, amount).run();
+  const amount = currency === 'XTR' ? String(p.stars) : p.nano;
+  const r = await db.prepare(`INSERT INTO orders(id,user_id,item_id,amount,currency) SELECT ?1,?2,?3,?4,?5
+    WHERE (SELECT count(*) FROM orders WHERE user_id=?2 AND created_at>datetime('now','-1 hour'))<30`).bind(id, user.id, itemId, amount, currency).run();
   if (!r.meta.changes) throw fail('too_many_orders', 429);
   return { id, amount, product: p };
 }
-// Один запит: pending → paid. UNIQUE на tx_hash не дає зарахувати платіж двічі.
+// Один запит: pending → paid. Унікальні індекси не дають зарахувати платіж двічі або продати товар двічі.
+// false: гроші отримано, але зарахувати їх нікуди.
 async function markPaid(db, id, tx) {
   const r = await db.prepare("UPDATE OR IGNORE orders SET status='paid', tx_hash=?2 WHERE id=?1 AND status='pending'").bind(id, tx).run();
   if (r.meta.changes) { log('paid', { id }); return true; }
-  const o = await getOrder(db, id);
-  if (o?.tx_hash === tx) return o.status === 'paid';
+  if (await db.prepare('SELECT 1 FROM orders WHERE id=? AND tx_hash=?').bind(id, tx).first()) return true;
   console.error(JSON.stringify({ event: 'check_manually', id, tx }));
   return false;
+}
+
+async function refund(env, o, tx) {
+  try { await bot(env, 'refundStarPayment', { user_id: o.user_id, telegram_payment_charge_id: tx }); }
+  catch (e) { if (!/ALREADY_REFUNDED/.test(e.message)) throw e; } // інша помилка: Telegram надішле подію ще раз
+  await env.DB.prepare("UPDATE OR IGNORE orders SET status='failed', tx_hash=?2 WHERE id=?1 AND status='pending'").bind(o.id, tx).run();
+  log('refunded_duplicate', { id: o.id });
 }
 
 export async function createInvoice(env, user, b) {
   if (!live(env)) throw fail('payments_disabled', 403);
   if (!env.WEBHOOK_SECRET) throw fail('stars_not_configured', 503); // без webhook оплату не підтвердити
-  const o = await createOrder(env.DB, user, b.item_id);
+  const o = await createOrder(env.DB, user, b.item_id, 'XTR');
   try {
     const link = await bot(env, 'createInvoiceLink', {
       title: o.product.title, description: o.product.about, payload: o.id, provider_token: '', currency: 'XTR',
@@ -59,6 +68,13 @@ export async function createInvoice(env, user, b) {
     throw fail('telegram_unavailable', 502);
   }
 }
+export async function createTon(env, user, b) {
+  if (!live(env)) throw fail('payments_disabled', 403);
+  const receiver = rawAddress(env.RECEIVER_WALLET), testnet = env.TON_NETWORK !== 'mainnet';
+  if (!receiver) throw fail('ton_not_configured', 503);
+  const o = await createOrder(env.DB, user, b.item_id, 'TON');
+  return { order_id: o.id, address: walletAddress(receiver, testnet), amount: o.amount, payload: commentBoc(o.id), network: testnet ? '-3' : '-239' };
+}
 const mine = async (env, user, id) => {
   const o = await getOrder(env.DB, id);
   if (!o || o.user_id !== user.id) throw fail('order_not_found', 404);
@@ -68,6 +84,21 @@ export const orderStatus = async (env, user, b) => {
   const o = await mine(env, user, b.order_id);
   return { order_id: o.id, status: o.status };
 };
+export async function verifyTon(env, user, b) {
+  const o = await mine(env, user, b.order_id);
+  if (o.currency !== 'TON') throw fail('wrong_currency', 400);
+  if (o.status !== 'pending') return { order_id: o.id, status: o.status };
+  const receiver = rawAddress(env.RECEIVER_WALLET);
+  if (!receiver) throw fail('ton_not_configured', 503);
+  let tx;
+  try { tx = await findPayment(env, o, receiver); } catch (e) {
+    console.error(JSON.stringify({ event: 'ton', error: e.message }));
+    throw fail('ton_unavailable', 502);
+  }
+  if (tx) await markPaid(env.DB, o.id, tx);
+  return orderStatus(env, user, b);
+}
+
 async function sameSecret(a, b) {
   const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
   const [x, y] = await Promise.all([h(a), h(b)]);
@@ -85,8 +116,9 @@ export async function webhook(req, env) {
     await bot(env, 'answerPreCheckoutQuery', { pre_checkout_query_id: q.id, ok, ...(!ok && { error_message: 'Рахунок уже не дійсний. Створіть новий у застосунку.' }) });
   } else if (p) {
     const o = await getOrder(env.DB, p.invoice_payload), tx = p.telegram_payment_charge_id;
-    if (o && o.currency === 'XTR' && p.currency === 'XTR' && String(p.total_amount) === o.amount && o.user_id === m.from.id) await markPaid(env.DB, o.id, tx);
-    else console.error(JSON.stringify({ event: 'check_manually', id: p.invoice_payload, tx }));
+    if (o && o.currency === 'XTR' && p.currency === 'XTR' && String(p.total_amount) === o.amount && o.user_id === m.from.id) {
+      if (!(await markPaid(env.DB, o.id, tx))) await refund(env, o, tx);
+    } else console.error(JSON.stringify({ event: 'check_manually', id: p.invoice_payload, tx }));
   } else if (m?.refunded_payment) {
     await env.DB.prepare("UPDATE orders SET status='failed' WHERE tx_hash=? AND currency='XTR'").bind(m.refunded_payment.telegram_payment_charge_id).run();
   } else if (/^\/(paysupport|support|terms)\b/.test(m?.text || '')) {

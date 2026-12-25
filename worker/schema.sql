@@ -11,3 +11,5 @@ CREATE TABLE IF NOT EXISTS orders(
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS orders_user ON orders(user_id, created_at);
+-- Один товар гравець може купити лише раз: другий оплачений рахунок не зарахується.
+CREATE UNIQUE INDEX IF NOT EXISTS orders_one_paid ON orders(user_id, item_id) WHERE status='paid';
