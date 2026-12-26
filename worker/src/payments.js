@@ -6,8 +6,9 @@ import { rawAddress, walletAddress, commentBoc, findPayment } from './ton.js';
 
 export const PRODUCTS = {
     frame_gold: { title: 'Золота рамка профілю', about: 'Оформлення профілю DROPI1X.', stars: 1, nano: '10000000' },
+  // Найменше поповнення: 10 зірок, однаково для Stars і TON.
   // credit: скільки зірок додати на баланс; 1 зірка = 0.01 TON тестової мережі
-    ...Object.fromEntries([1, 10, 50, 100].map(n => ['topup_' + n, { title: `Поповнення: ${n} зірок`, about: `${n} зірок на баланс DROPI1X.`, stars: n, nano: String(n * 1e7), credit: n }]))
+    ...Object.fromEntries([10, 50, 100].map(n => ['topup_' + n, { title: `Поповнення: ${n} зірок`, about: `${n} зірок на баланс DROPI1X.`, stars: n, nano: String(n * 1e7), credit: n }]))
 };
 // Поповнювати можна скільки завгодно, решту товарів купують один раз.
 const once = item => !PRODUCTS[item]?.credit;

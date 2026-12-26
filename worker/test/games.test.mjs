@@ -162,3 +162,9 @@ test('поповнення закрито: грають усі, лише на б
   await post('admin/topup', 9, { on: false });
   assert.equal((await post('payments/ton/create-order', 1, { item_id: 'topup_10' }))[1].error, 'payments_closed');
 });
+
+test('найменше поповнення 10 зірок: Stars і TON', async t => {
+  const { post } = await setup(t, { WEBHOOK_SECRET: 'h', RECEIVER_WALLET: '0:' + 'a'.repeat(64) });
+  for (const p of ['stars/create-invoice', 'ton/create-order']) for (const n of [1, 9]) assert.equal((await post('payments/' + p, 1, { item_id: 'topup_' + n }))[1].error, 'unknown_item');
+  const o = (await post('payments/ton/create-order', 1, { item_id: 'topup_10' })); assert.deepEqual([o[0], o[1].amount], [200, '100000000']);
+});

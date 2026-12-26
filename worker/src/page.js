@@ -28,7 +28,7 @@ dialog{width:min(420px,calc(100% - 32px));border:1px solid #2a2f44;border-radius
 
 export const APP = `const $ = id => document.getElementById(id), tg = window.Telegram && Telegram.WebApp, inTg = !!(tg && tg.initData);
 const IMG = 'https://sopivlad20-byte.github.io/dropi1x-site/i/';
-let left = 0, items = [], real = false, how = 'stars', pack = 'topup_1', wallet = '';
+let left = 0, items = [], real = false, how = 'stars', pack = 'topup_10', wallet = '';
 const say = t => { $('msg').textContent = t; };
 const button = (text, onclick) => Object.assign(document.createElement('button'), { textContent: text, onclick });
 const price = (p, m) => m === 'ton' ? p.ton + ' TON' : p.stars + ' ⭐';

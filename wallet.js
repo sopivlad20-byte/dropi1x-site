@@ -32,7 +32,7 @@
         + `<div class="row" style="margin-top:12px;gap:8px">${items.filter(p => p.credit).map(p => `<button class="chip num" style="flex:1;padding:0;${p.id === pack ? 'border-color:#7f8dff;background:#2c3677;color:#fff' : ''}" data-a="wpk" data-v="${p.id}" aria-pressed="${p.id === pack}">${p.credit} ⭐</button>`).join('')}</div>`
         + (how === 'ton' ? connect() : '')
         + `<button class="btn big w" style="margin-top:12px" data-a="wpay" ${busy || !p ? 'disabled' : ''}>Оплатити ${p ? how === 'ton' ? p.ton + ' TON' : p.stars + ' ⭐' : ''}</button>`
-        + `<p class="mut" style="font-size:14px;text-align:center;margin-top:12px">${how === 'ton' ? 'Справжня мережа TON, спишуться реальні гроші' : 'Спишуться справжні зірки Telegram'}</p>`;
+        + `<p class="mut" style="font-size:14px;text-align:center;margin-top:12px">${how === 'ton' ? 'Справжня мережа TON, спишуться реальні гроші' : 'Спишуться справжні зірки Telegram'}</p><p class="mut" style="font-size:14px;text-align:center;margin-top:4px">Мінімальне поповнення: 10 ⭐</p>`;
     },
     out() {
       if (!d.pay) return closed();
