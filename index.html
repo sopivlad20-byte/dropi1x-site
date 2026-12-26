@@ -923,7 +923,7 @@ inv:v=>{const i=IT[S.inv[v]];sheet(i.n,`${nftb(i)}<p style="text-align:center;ma
 toup:v=>{upA=+v;upM='g';shut();go('up')},pickA:()=>{if(busy)return;pick('Ваш подарунок',S.inv.map((i,k)=>item(IT[i],`data-a="setA" data-v="${k}"`)).join('')||'<span class="mut">Інвентар порожній</span>')},pickB:()=>{if(busy)return;const m=upV();pick('Хочу отримати',IP.filter(i=>i.p>m).map(i=>item(i,`data-a="setB" data-v="${i.id}"`)).join('')||'<span class="mut">Це вже найдорожчий подарунок</span>')},
 setA:v=>{upA=+v;if(upB&&IT[upB].p<=upV())upB=null;shut();go('up',1)},setB:v=>{upB=v;shut();go('up',1)},upm:v=>{if(busy)return;upM=v;if(upB&&IT[upB].p<=upV())upB=null;go('up',1)},upa:v=>{if(busy)return;upS=+v;if(upB&&IT[upB].p<=upS)upB=null;go('up',1)},mul:v=>{if(busy)return;const p=upV();if(!p)return toast('Спершу оберіть ставку');const l=IP.filter(i=>i.p>p);if(!l.length)return toast('Це вже найдорожчий подарунок');upB=l.reduce((a,b)=>Math.abs(b.p-p*v)<Math.abs(a.p-p*v)?b:a).id;go('up',1)},
 upgo:async()=>{if(busy||!chance())return;const bal=upM=='b',p=chance()/100,w=IT[upB],h=bal?null:IT[S.inv[upA]],v=upV(),gu=S.un==4&&!S.uw&&p>=.1,r=gu?R()*p:R(),ok=r<p;if(bal){if(!pay(v,'Апгрейд'))return}else{S.inv.splice(upA,1);mg=[];S.games++;S.spent+=v;S.plays['Апгрейд']=(S.plays['Апгрейд']||0)+1}busy=1;if(S.un<5&&p>=.1){S.un++;if(ok)S.uw=1}if(ok){S.inv.push(w.id);got(w.p,w.n)}else{S.cash+=v*.01;if(v>=1000)S.tk.san=(S.tk.san||0)+1}save();$('#upgo').disabled=true;$('#upgo').textContent='Крутимо…';ticks(4600);const a=$('#arr'),g=1800+(r-p/2)*360;a.style.transformOrigin='150px 150px';a.style.transform=`rotate(${g}deg)`;await a.animate([{transform:'rotate(0)'},{transform:`rotate(${g}deg)`}],{duration:T(4800),easing:'cubic-bezier(.12,.7,.12,1)'}).finished;$('#arc')?.animate([{opacity:.2},{opacity:1}],{duration:T(180),iterations:3});setTimeout(()=>{busy=0;upA=null;if(!bal)upB=null;if(ok){if(w.p>=100)WAL?.win(w.id);wins([w])}else{boo();sheet('Не вийшло',`<img src="${h?h.src:'g/x-coin.webp'}" alt="" style="width:150px;margin:auto;filter:grayscale(1);opacity:.5"><p style="text-align:center;margin:14px 0" class="mut">Ставка втрачена. Спробуйте ще раз.</p>${v>=1000?`<div class="card row" style="border-color:#ffd04a;margin-bottom:12px"><img src="c/san.webp" alt="" style="width:74px;border-radius:16px"><span><b>Бонусний кейс</b><br><span class="mut">За програш від 1 000 зірок</span></span></div><button class="btn big w" data-a="bcs">Відкрити безкоштовно</button><button class="btn alt big w" style="margin-top:10px" data-a="close">Пізніше</button>`:'<button class="btn big w" data-a="close">Зрозуміло</button>'}`)}},T(600))},
-lgl:v=>{lgt=v;sheet(LGL[v][1],lgv());$('#db h3').translate=false},lgg:v=>$('#lg'+v).scrollIntoView({behavior:calm?'auto':'smooth',block:'start'}),rsnd:()=>{S.snd^=1;save();go('rocket',1)},rbet:()=>{if(rk.st=='fly'&&rk.bet&&!rk.out)return rout();if(rk.st=='wait'&&(rk.bet||rk.go))return toast('Ставку прийнято, чекаємо на старт');if(rk.next){rk.next=0;return rdraw()}sheet('Ставка в Ракеті',`<label class="mut" for="rs">Сума, зірок</label><input type="number" id="rs" min="1" value="${rk.last||100}" style="margin:8px 0 6px">${mnl('rocket')}<div class="row">${[50,100,500,1000].map(x=>`<button class="chip num" style="flex:1;padding:0" data-a="rs" data-v="${x}">${f(x)}</button>`).join('')}<button class="chip" style="flex:1;padding:0" data-a="rs" data-v="all">Усе</button></div><label class="mut" for="ra" style="display:block;margin:16px 0 8px">Автовиведення на множнику (0 вимикає)</label><input type="number" id="ra" min="0" step="0.1" value="${rk.auto||0}"><button class="btn big w" style="margin-top:14px" data-a="rok">Поставити</button>`)},
+rsnd:()=>{S.snd^=1;save();go('rocket',1)},rbet:()=>{if(rk.st=='fly'&&rk.bet&&!rk.out)return rout();if(rk.st=='wait'&&(rk.bet||rk.go))return toast('Ставку прийнято, чекаємо на старт');if(rk.next){rk.next=0;return rdraw()}sheet('Ставка в Ракеті',`<label class="mut" for="rs">Сума, зірок</label><input type="number" id="rs" min="1" value="${rk.last||100}" style="margin:8px 0 6px">${mnl('rocket')}<div class="row">${[50,100,500,1000].map(x=>`<button class="chip num" style="flex:1;padding:0" data-a="rs" data-v="${x}">${f(x)}</button>`).join('')}<button class="chip" style="flex:1;padding:0" data-a="rs" data-v="all">Усе</button></div><label class="mut" for="ra" style="display:block;margin:16px 0 8px">Автовиведення на множнику (0 вимикає)</label><input type="number" id="ra" min="0" step="0.1" value="${rk.auto||0}"><button class="btn big w" style="margin-top:14px" data-a="rok">Поставити</button>`)},
 rs:v=>$('#rs').value=v=='all'?Math.floor(S.bal):v,rok:()=>{const b=Math.floor(+$('#rs').value);if(!(b>0))return toast('Введіть суму');if(low(b,'rocket'))return;rk.auto=+$('#ra').value>1?+$('#ra').value:0;rk.last=b;if(S.bal<b){shut();toast('Не вистачає зірок');return topup()}shut();if(WAL)rk.st=='wait'?rk.go=b:rk.next=b;else if(rk.st=='wait'&&!rk.bet){pay(b,'Ракета');rk.bet=b;S.pn.r=b;save()}else rk.next=b;rdraw()},
 diff:v=>{if(rd.bet)return toast('Спершу завершіть гру');rd.d=+v;rd.n=rd.dead=0;go('road',1)},rdst:()=>{const b=Math.floor(+$('#rdbet').value);if(!(b>0))return toast('Введіть ставку');if(low(b,'road'))return;if(!pay(b,'Дорога'))return;rd={...rd,bet:b,last:b,n:0,dead:0};S.pn.d=b;save();rdd()},
 rdgo:()=>{if(busy)return;busy=1;const ok=R()<DF[rd.d][1];rd.n++;rpos();beep(440+rd.n*50,.08);setTimeout(()=>{busy=0;if(!ok){rd.dead=1;S.cash+=rd.bet*.01;delete S.pn.d;rd.bet=0;boo();rdd();hud();toast('Бегемот не встиг. Ставка згоріла');setTimeout(()=>{if(rd.dead){rd.dead=rd.n=0;rdd()}},1900)}else if(rd.n==12)rdout();else rdd()},T(370))},rdout:()=>busy||rdout(),
@@ -938,94 +938,6 @@ const end=(g,b,w,q)=>{w=Math.floor(w);delete S.pn[g];if(w>0)S.bal+=w;if(w>b){got
 const seg=(l,cur,a)=>`<div class="seg" style="margin:12px 0 10px">${l.map((x,i)=>`<button class="${i==cur?'on':''}" data-a="${a}" data-v="${i}">${x}</button>`).join('')}</div>`,X2=m=>'×'+(m>=100?f(m):m.toFixed(2).replace('.',','));
 const title=(n,h)=>`<div class="row sp"><button class="back" data-a="go" data-v="games">‹ Назад</button><b style="font:700 16px var(--h)">${n}</b><button class="chip" style="width:44px;padding:0" data-a="help" data-v="${h}" aria-label="Правила">?</button></div>`;
 const wait=ms=>new Promise(r=>setTimeout(r,T(ms)));
-/* ---------- legal texts, sample. [[...]] = the owner has to fill in ---------- */
-const LGL={agr:['Соглашение','Пользовательское соглашение',`Общие положения
-Это соглашение между владельцем DROPI1X, [[имя или компания]], и вами. Оно действует, когда вы открываете бота @Dropi1x_bot или игру.
-Если вы не согласны с условиями, не пользуйтесь игрой.
-DROPI1X не принадлежит Telegram и не связан с ним.
-Кому можно играть
-Играть можно только с 18 лет. Если в вашей стране возраст выше, действует он.
-Не играйте там, где такие игры запрещены законом.
-Аккаунт
-Вход идёт через Telegram, пароль не нужен. Один человек может иметь один аккаунт.
-Вы отвечаете за всё, что делают с вашего аккаунта. Не передавайте его другим.
-Баланс
-Баланс один. На нём звёзды, которые вы пополнили и выиграли. Из него делаются ставки и запрашивается вывод.
-Бонусные звёзды даются бесплатно. Ими можно играть, но вывести их и выигрыш с них нельзя.
-Пока пополнение закрыто, играть можно только на бонусные звёзды.
-В ставке сначала тратятся пополненные звёзды, потом бонусные. Выигрыш делится в той же доле.
-Ставка списывается сразу. Если игра прервалась, её можно продолжить при следующем входе.
-Игры и подарки
-Итог игр случайный, его определяет наш сервер. Выигрыш не гарантирован, ставку можно потерять полностью.
-Самый большой выигрыш за одну игру 50 000 звёзд. Это не касается кейсов, апгрейда, слияния и арены.
-Шанс каждого подарка из кейса виден, если нажать на подарок.
-Подарки в игре это картинки внутри DROPI1X. Это не NFT и не подарки Telegram, перевести их в Telegram нельзя.
-Пополнение
-Пополнить можно через Telegram Stars или TON. Сумму вы видите до оплаты.
-Перевод в сети TON отменить нельзя. Проверяйте сумму перед подписью.
-Вывод
-Для вывода нужна заявка и адрес кошелька TON. Сумму в TON вы видите до отправки заявки.
-Каждую заявку вручную проверяет администратор. Обычный срок: [[сколько дней]].
-Звёзды списываются сразу. Если заявку отклонят, они вернутся в кошелёк.
-Одновременно можно иметь не больше трёх открытых заявок.
-Если вы указали чужой или неверный адрес, вернуть перевод мы не сможем.
-Возврат денег
-Если вы дважды оплатили звёздами разовый товар, второй платёж вернётся автоматически.
-По другим случаям напишите в поддержку: [[контакт поддержки]]. Укажите дату и сумму платежа.
-VIP-пасс и друзья
-VIP-пасс стоит 500 звёзд из кошелька и действует до конца месяца.
-За пополнения приглашённых друзей вы получаете 3 %. Приглашать самого себя с других аккаунтов нельзя.
-Нарушения
-Запрещены накрутка, взлом, боты и чужие платёжные данные.
-При нарушении мы можем остановить вывод на время проверки или закрыть доступ. Причину сообщим по запросу.
-Играйте спокойно
-Не играйте на деньги, которые нужны для жизни, и не пытайтесь отыграться.
-Если игра мешает жизни, сделайте перерыв. По вашей просьбе мы закроем вам доступ.
-Изменения и споры
-О новой версии мы сообщим в игре. Дата версии указана вверху.
-Споры решаем через поддержку, а если не получилось, по законам страны: [[страна]].`],
-pol:['Политика','Политика конфиденциальности',`Кто отвечает за данные
-За данные отвечает владелец DROPI1X, [[имя или компания]].
-По вопросам о данных пишите сюда: [[контакт поддержки]].
-Что мы сохраняем
-Из Telegram: ваш ID и имя.
-Время первого и последнего входа, забранные подарки дня.
-Кто вас пригласил и кого пригласили вы.
-Платежи: товар, сумма, валюта, дата, статус и номер операции.
-Для вывода: адрес кошелька TON, сумма и решение по заявке.
-История игр: игра, ставка, результат и дата. Подарки в инвентаре и выигрыши для ленты LIVE.
-Чего мы не сохраняем
-Номер телефона, переписку и фото из Telegram.
-Данные банковских карт, секретные фразы и ключи кошельков. Мы никогда их не просим.
-Что остаётся на устройстве
-Статистика, язык и оформление хранятся в памяти браузера на вашем устройстве.
-Они пропадут, если очистить данные приложения. Баланс, подарки и история игр останутся на сервере.
-Зачем нужны данные
-Чтобы узнать вас при входе, вести кошелёк, проверить платёж и выполнить вывод.
-Чтобы посчитать бонус за друзей и остановить мошенничество.
-Мы не продаём данные и не показываем по ним рекламу.
-Кто ещё получает данные
-Telegram: вход и оплата звёздами.
-Cloudflare: там работают наш сервер и база данных.
-Сеть TON и ваш кошелёк: переводы. Адрес и сумма в блокчейне видны всем, удалить их нельзя.
-TON Center: проверка переводов.
-Google Fonts и jsDelivr: загрузка шрифтов и кнопки кошелька. Они видят ваш IP-адрес.
-Государственные органы: только если этого требует закон.
-Что видят другие игроки
-Только придуманный ник и выигранный подарок в ленте LIVE. Имя и ID не показываем.
-Сколько храним
-Данные аккаунта храним, пока вы пользуетесь игрой, или до вашей просьбы об удалении.
-Записи о платежах храним столько, сколько требует закон: [[срок]].
-Ваши права
-Вы можете попросить копию своих данных, исправить их или удалить.
-Напишите в поддержку из своего аккаунта Telegram. Ответим за [[сколько дней]].
-Дети
-Игра только для взрослых от 18 лет. Если мы узнаем, что играет ребёнок, закроем доступ и удалим данные.
-Изменения
-О новой версии мы сообщим в игре. Дата версии указана вверху.`],
-con:['Контакты','Контакты','']};let lgt='agr';
-const lgf=x=>esc(x).replace(/\[\[(.+?)\]\]/g,'<mark>$1</mark>').replace('@Dropi1x_bot','<a href="https://t.me/Dropi1x_bot">@Dropi1x_bot</a>');
-const lgv=()=>{const[,h,t]=LGL[lgt],T=[];for(const l of t.split('\n'))/[.]$|:$|\]\]\.?$/.test(l)?T.at(-1)[1].push(l):l&&T.push([l,[]]);return`<div class="lgx" translate="no"><div class="x lgt">${Object.entries(LGL).map(([k,v])=>`<button class="chip ${k==lgt?'on':''}" data-a="lgl" data-v="${k}">${v[0]}</button>`).join('')}</div>`+(lgt=='con'?`<div class="lgs"><h3>Поддержка</h3><p>Вопросы по игре, платежам и выводу: ${lgf('[[контакт поддержки]]')}</p><p>Напишите свой ID игрока и дату операции, так мы ответим быстрее.</p></div><div class="lgs"><h3>Бот игры</h3><p>${lgf('@Dropi1x_bot')}</p></div><div class="lgs"><h3>Владелец</h3><p>${lgf('[[имя или компания]], [[страна]]')}</p></div><div class="lgs"><h3>Осторожно, мошенники</h3><p>Мы никогда не пишем первыми и не просим пароль, код или секретную фразу кошелька.</p></div>`:`<p class="mut" style="margin:2px 2px 14px">Версия от ${lgf('[[дата]]')}</p><div class="lgn">${T.map(([n],i)=>`<button data-a="lgg" data-v="${i}"><b>${i+1}</b><span>${n}</span></button>`).join('')}</div>${T.map(([n,L],i)=>`<section class="lgs" id="lg${i}"><h3><b>${i+1}</b>${n}</h3>${L.map((l,j)=>`<p><i>${i+1}.${j+1}</i>${lgf(l)}</p>`).join('')}</section>`).join('')}`)+'</div>'};
 const HP={rocket:'Ракета злітає, і множник росте. Заберіть виграш до вибуху, бо інакше ставка згорить. Коли буде вибух, наперед невідомо. Можна задати автовиведення.',mines:'Відкривайте клітинки з кристалами й не натрапте на бомбу. З кожною клітинкою множник росте. Забрати виграш можна будь-коли.',plinko:'Куля падає крізь кілочки. Множник комірки, куди вона впаде, множиться на ставку.',bj:'Мета: набрати більше очок, ніж дилер, але не більше 21.<br><br><b>Скільки коштують карти.</b> Від 2 до 10 — за номіналом. J, Q, K — по 10. A — 11 або 1.<br><br><b>Ще</b> — взяти карту. <b>Досить</b> — зупинитися, далі ходить дилер. <b>×2</b> — подвоїти ставку й узяти рівно одну карту.<br><br>Проста порада: маєте 11 або менше — беріть карту, маєте 17 або більше — зупиняйтеся.<br><br>Виграш платить 2 ставки, блекджек (A та 10 одразу) 2,2. За рівних очок перемагає дилер.',house:'На кожному поверсі троє дверей, за одними чекає привид. Підіймайтеся вище або забирайте виграш.',merge:'Киньте в циліндр від 2 до 5 своїх подарунків. З нього вилетить один із двох показаних. Шанси видно до старту.',arena:'Площа вашої зони залежить від ставки. Монета котиться полем, і чия зона під нею зупиниться, той забирає банк.',storm:'Випадає 30 кристалів. Якщо однакових 10 або більше, це виграш. Блискавка може помножити його до ×100.',flight:'Літак збирає множники й ловить бурі, які ділять виграш навпіл. Якщо долетить до смуги, приз ваш.'};
 /* mines */
 let mn={b:0,n:3,o:[],m:[],dead:0};const mm=(k,n)=>{let p=.88;for(let i=0;i<k;i++)p*=(25-i)/(25-n-i);return p};
@@ -1114,7 +1026,7 @@ sgo:async()=>{if(busy)return;const b=bet('Шторм');if(!b)return;busy=1;$('#g
 fgo:async()=>{if(busy)return;const b=bet('Рейс');if(!b)return;busy=1;go('flight',1);$('#gb').disabled=true;const r=flR(),F=$('#flt'),p=$('#pln');let m=1;F.classList.add('go');for(let i=0;i<7;i++){const[t,k]=r.ev[i],y=[34,56,44,26,50,38,46][i];if(k<2){const e=document.createElement('span');e.textContent=t;e.className=k?'':'bad';e.style.top=y+4+'%';F.append(e);e.animate([{left:'110%'},{left:'42%'}],{duration:T(720),fill:'forwards'});setTimeout(()=>{e.remove();beep(k?700+i*60:180,.12)},T(720))}p.style.top=y+'%';p.style.transform=`rotate(${k==0?9:-5}deg)`;await wait(720);if(t){if(t[0]=='+')m+=+t.slice(1).replace(',','.');else if(t=='½')m/=2;else m*=+t.slice(1);if($('#fm'))$('#fm').textContent=X2(m)}}if(r.ok)F.classList.add('land');p.style.top=r.ok?'62%':'92%';p.style.transform=r.ok?'none':'rotate(38deg)';await wait(1000);F.classList.remove('go');busy=0;end('Рейс',b,r.ok?b*r.m:0,1);if(!r.ok)toast('Літак не дотягнув до смуги');const g=$('#gb');if(g)g.disabled=false},
 stk:()=>{const n=stkv();sheet('Стейкінг',`<p>Зірки приносять 2,5 % на добу. Забрати їх можна будь-коли.</p><p class="num" style="font:800 30px var(--h);text-align:center;margin:18px 0">${f(n)} ${s}</p><div class="g2"><button class="btn big w" data-a="stin">Покласти 1 000</button><button class="btn big alt w" data-a="stout" ${n>=1?'':'disabled'}>Забрати</button></div>`)},stin:()=>{if(S.bal<1000)return toast('Не вистачає зірок');S.stk={n:stkv()+1000,t:Date.now()};S.bal-=1000;hud();A.stk()},stout:()=>{S.bal+=Math.floor(stkv());S.stk={n:0,t:0};hud();A.close()},
 vip:()=>sheet('VIP-клуб',LVL.map(([n,v,c])=>`<div class="pl num"><i style="background:${c}"></i><b>${n}</b><b style="color:${S.spent>=v?'var(--ok)':'var(--mut)'}">${S.spent>=v?'Відкрито':f(v)+' '+s}</b></div>`).join('')),srt:()=>{sr=!sr;go('cases',1)},
-ptb:v=>{ptb=v;$('#pst').innerHTML=pst()},look:()=>sheet('Оформлення',lookv()),lkb:v=>{S.bn=v;lkd()},lka:v=>{S.avt=v;lkd()},lkf:v=>{S.fr2=v;lkd()},lks:()=>{lkd();shut()},set:()=>sheet('Налаштування',`<p class="mut" style="margin-bottom:8px">Мова</p><div style="display:grid;gap:8px" translate="no">${LG.map(([k,n])=>`<button class="pl" style="margin:0;min-height:52px;${S.lang==k?'border-color:#8f7bff;background:#34356a':''}" data-a="lng" data-v="${k}"><span style="flex:1;text-align:left;font-weight:700">${n}</span>${S.lang==k?'<b style="color:var(--ok)">✓</b>':''}</button>`).join('')}</div><div class="row sp" style="margin:18px 0"><b>Звук</b><button class="chip ${S.snd?'on':''}" data-a="ssn">${S.snd?'Увімкнено':'Вимкнено'}</button></div><div class="lgm" translate="no">${[['agr','Пользовательское соглашение'],['pol','Политика конфиденциальности'],['con','Контакты']].map(([k,n])=>`<button data-a="lgl" data-v="${k}"><span>${n}</span><i class="chv"></i></button>`).join('')}</div>${WAL?'':'<button class="btn big alt w" data-a="rst">Почати спочатку</button>'}${S.pid?`<p class="mut num" style="text-align:center;margin-top:14px">ID гравця: ${S.pid}</p>`:''}`),ssn:()=>{S.snd^=1;save();A.set()},lng:v=>{S.lang=v;save();location.reload()},rst:()=>sheet('Почати спочатку?',`<p class="mut">Баланс, подарунки й альбом буде скинуто.</p><button class="btn big red w" style="margin-top:16px" data-a="rsk">Скинути все</button>`),rsk:()=>{const l=S.lang;try{localStorage.dropi1x=JSON.stringify({lang:l,pid:S.pid,adj:S.adj,paid:S.paid})}catch{}location.reload()},
+ptb:v=>{ptb=v;$('#pst').innerHTML=pst()},look:()=>sheet('Оформлення',lookv()),lkb:v=>{S.bn=v;lkd()},lka:v=>{S.avt=v;lkd()},lkf:v=>{S.fr2=v;lkd()},lks:()=>{lkd();shut()},set:()=>sheet('Налаштування',`<p class="mut" style="margin-bottom:8px">Мова</p><div style="display:grid;gap:8px" translate="no">${LG.map(([k,n])=>`<button class="pl" style="margin:0;min-height:52px;${S.lang==k?'border-color:#8f7bff;background:#34356a':''}" data-a="lng" data-v="${k}"><span style="flex:1;text-align:left;font-weight:700">${n}</span>${S.lang==k?'<b style="color:var(--ok)">✓</b>':''}</button>`).join('')}</div><div class="row sp" style="margin:18px 0"><b>Звук</b><button class="chip ${S.snd?'on':''}" data-a="ssn">${S.snd?'Увімкнено':'Вимкнено'}</button></div>${WAL?'':'<button class="btn big alt w" data-a="rst">Почати спочатку</button>'}${S.pid?`<p class="mut num" style="text-align:center;margin-top:14px">ID гравця: ${S.pid}</p>`:''}`),ssn:()=>{S.snd^=1;save();A.set()},lng:v=>{S.lang=v;save();location.reload()},rst:()=>sheet('Почати спочатку?',`<p class="mut">Баланс, подарунки й альбом буде скинуто.</p><button class="btn big red w" style="margin-top:16px" data-a="rsk">Скинути все</button>`),rsk:()=>{const l=S.lang;try{localStorage.dropi1x=JSON.stringify({lang:l,pid:S.pid,adj:S.adj,paid:S.paid})}catch{}location.reload()},
 reff:()=>go('ref'),bcs:()=>{shut();cur='san';cnt=1;go('case')},fnd:()=>{find=find==null?'':null;go('cases',1);$('#q')?.focus()}});
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a]?.(b.dataset.v)});document.addEventListener('input',e=>{if(e.target.id=='ups'){upS=Math.max(0,Math.floor(+e.target.value)||0);const p=chance();$('#arc').setAttribute('stroke-dasharray',p+' 100');$('#arc').setAttribute('transform',`rotate(${90-p*1.8} 150 150)`);$('#upc').textContent=p.toFixed(1).replace('.',',')+' %';$('#upgo').disabled=!p;$('#upgo').textContent=p?'Покращити':'Оберіть ставку і ціль'}if(e.target.id=='bt')lb=Math.max(1,Math.floor(+e.target.value)||1);if(e.target.id=='q'){find=e.target.value;$('#cl').innerHTML=clist()}if(e.target.id=='ta'){ta=+e.target.value||0;tb()}});
