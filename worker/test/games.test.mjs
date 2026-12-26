@@ -163,10 +163,16 @@ test('поповнення закрито: грають усі, лише на б
   assert.equal((await post('payments/ton/create-order', 1, { item_id: 'topup_10' }))[1].error, 'payments_closed');
 });
 
-test('найменше поповнення 10 зірок: Stars і TON', async t => {
-  const { post } = await setup(t, { WEBHOOK_SECRET: 'h', RECEIVER_WALLET: '0:' + 'a'.repeat(64) });
-  for (const p of ['stars/create-invoice', 'ton/create-order']) for (const n of [1, 9]) assert.equal((await post('payments/' + p, 1, { item_id: 'topup_' + n }))[1].error, 'unknown_item');
-  const o = (await post('payments/ton/create-order', 1, { item_id: 'topup_10' })); assert.deepEqual([o[0], o[1].amount], [200, '100000000']);
+test('поповнення: будь-яка ціла сума від 10 до 1 000 000, Stars і TON', async t => {
+  let asked; const { mf, db, call } = await make({ ...env, WEBHOOK_SECRET: 'h', RECEIVER_WALLET: '0:' + 'a'.repeat(64) }, async r => { const b = await r.json(); asked = b.prices?.[0].amount; return Response.json(asked > 20000 ? { ok: false, description: 'Bad Request: CURRENCY_TOTAL_AMOUNT_INVALID' } : { ok: true, result: 'https://t.me/$x' }); });
+  t.after(() => mf.dispose());
+  const pay = async (p, id) => { const r = await call('/api/payments/' + p, sign({ id: 1, first_name: 'A' }), { item_id: id }); return [r.status, await r.json()]; };
+  for (const p of ['stars/create-invoice', 'ton/create-order']) for (const n of [0, 1, 9, -11, '011', '10.5', '1e3', 1000001, 9999999, '11 ', ''])
+    assert.equal((await pay(p, 'topup_' + n))[1].error, 'bad_topup', p + n);
+  for (const n of [10, 11, 11000]) { assert.equal((await pay('stars/create-invoice', 'topup_' + n))[0], 200); assert.equal(asked, n); assert.equal((await pay('ton/create-order', 'topup_' + n))[1].amount, String(n * 1e7)); }
+  assert.equal((await pay('stars/create-invoice', 'topup_50000'))[1].error, 'amount_refused');
+  await db.prepare("UPDATE orders SET status='paid', tx_hash=id WHERE item_id='topup_11000' AND currency='TON'").run();
+  assert.equal((await (await call('/api/wallet', sign({ id: 1, first_name: 'A' }), {})).json()).balance, 11000);
 });
 
 test('пас на сервері: рівні лише за виконані завдання, нагороди один раз, 30 днів, VIP можна вивести', async t => {

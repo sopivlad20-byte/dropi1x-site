@@ -4,14 +4,21 @@ import { refer } from './social.js';
 import { topupOpen } from './ledger.js';
 import { rawAddress, walletAddress, commentBoc, findPayment } from './ton.js';
 
+// Поповнення на будь-яку цілу суму. 1 зірка = 0.01 TON, найменше 10 зірок, однаково для Stars і TON.
+export const MIN_TOPUP = 10, MAX_TOPUP = 1e6;
+const topup = n => ({ title: `Поповнення: ${n} зірок`, about: `${n} зірок на баланс DROPI1X.`, stars: n, nano: String(n * 1e7), credit: n });
+const product = id => {
+  if (Object.hasOwn(PRODUCTS, id)) return PRODUCTS[id];
+  const m = /^topup_([1-9]\d{0,6})$/.exec(id), n = m && +m[1];
+  return n >= MIN_TOPUP && n <= MAX_TOPUP ? topup(n) : null;
+};
 export const PRODUCTS = {
     frame_gold: { title: 'Золота рамка профілю', about: 'Оформлення профілю DROPI1X.', stars: 1, nano: '10000000' },
-  // Найменше поповнення: 10 зірок, однаково для Stars і TON.
-  // credit: скільки зірок додати на баланс; 1 зірка = 0.01 TON тестової мережі
-    ...Object.fromEntries([10, 50, 100].map(n => ['topup_' + n, { title: `Поповнення: ${n} зірок`, about: `${n} зірок на баланс DROPI1X.`, stars: n, nano: String(n * 1e7), credit: n }]))
+  // credit: скільки зірок додати на баланс. Це готові кнопки; сума може бути будь-яка, див. product().
+  ...Object.fromEntries([10, 50, 100].map(n => ['topup_' + n, topup(n)])),
 };
 // Поповнювати можна скільки завгодно, решту товарів купують один раз.
-const once = item => !PRODUCTS[item]?.credit;
+const once = item => !String(item).startsWith('topup_');
 // Без PAYMENTS=live нові рахунки й webhook вимкнені.
 export const live = env => env.PAYMENTS === 'live';
 const fail = (error, status) => Object.assign(Error(error), { status });
@@ -32,8 +39,8 @@ const owned = (db, user, item) => db.prepare("SELECT 1 FROM orders WHERE user_id
 const getOrder = (db, id) => db.prepare("SELECT *, CAST(strftime('%s',created_at) AS INTEGER) AS created FROM orders WHERE id=?").bind(String(id || '')).first();
 
 async function createOrder(db, user, itemId, currency) {
-  const p = Object.hasOwn(PRODUCTS, itemId) && PRODUCTS[itemId];
-  if (!p) throw fail('unknown_item', 400);
+  const p = product(itemId);
+  if (!p) throw fail(/^topup_/.test(itemId) ? 'bad_topup' : 'unknown_item', 400);
   if (once(itemId) && await owned(db, user.id, itemId)) throw fail('already_owned', 409);
   const id = 'd1x' + [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
   const amount = currency === 'XTR' ? String(p.stars) : p.nano;
@@ -73,6 +80,7 @@ export async function createInvoice(env, user, b) {
   } catch (e) {
     await env.DB.prepare("UPDATE orders SET status='failed' WHERE id=? AND status='pending'").bind(o.id).run();
     console.error(JSON.stringify({ event: 'invoice', error: e.message }));
+    if (/AMOUNT|PRICE|INVOICE/i.test(e.message.replace('createInvoiceLink', '')) && o.product.credit) throw fail('amount_refused', 400); // у Telegram своя межа на один рахунок
     throw fail('telegram_unavailable', 502);
   }
 }

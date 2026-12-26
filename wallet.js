@@ -9,7 +9,7 @@
   const GAME = { case: 'Кейси', up: 'Апгрейд', road: 'Бегемот', rocket: 'Ракета', storm: 'Шторм', flight: 'Рейс', house: 'Особняк', mines: 'Міни', bj: 'Блекджек', plinko: 'Plinko', merge: 'Злиття', arena: 'Арена' };
   const STATE = { paid: 'Виконано', pending: 'Очікує підтвердження', approved: 'Виплачується', rejected: 'Відхилено, зірки повернуто', failed: 'Повернуто' };
   const DONE = { paid: 'Оплату підтверджено', pending: 'Платіж обробляється. Баланс оновиться автоматично', cancelled: 'Оплату скасовано', failed: 'Оплата не пройшла' };
-  let ui, P, d = null, items = [], err = '', tab = 'in', how = 'stars', pack = 'topup_10', wal = '', watching, sum = '', to = '', busy = false, isOpen = false, ask = false;
+  let ui, P, d = null, err = '', tab = 'in', how = 'stars', amt = '10', wal = '', watching, sum = '', to = '', busy = false, isOpen = false, ask = false;
 
   const draw = () => {
     const w = document.getElementById('wb');
@@ -20,6 +20,9 @@
     try { d = await P.api('wallet'); err = ''; ui.sync(d); if (d.free) ui.toast('+' + ui.f(d.free) + ' безкоштовних зірок'); } catch (e) { err = e.text || 'Немає звʼязку з сервером.'; }
     draw();
   };
+  // Сума поповнення: будь-яке ціле число. Остаточно перевіряє сервер.
+  const MIN = 10, MAX = 1e6, okAmt = () => /^\d+$/.test(amt) && +amt >= MIN && +amt <= MAX;
+  const payText = () => okAmt() ? 'Оплатити ' + (how === 'ton' ? +(amt * d.tonPerStar).toFixed(2) + ' TON' : ui.f(+amt) + ' ⭐') : +amt > MAX ? 'Найбільше 1 000 000 ⭐' : 'Найменше 10 ⭐';
   const seg = (l, cur, a) => `<div class="seg">${l.map(([k, n]) => `<button class="${k === cur ? 'on' : ''}" data-a="${a}" data-v="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
   const connect = () => `<button class="btn alt w" style="margin-top:12px" data-a="wcon">${wal ? 'Відключити гаманець' : 'Підключити гаманець'}</button>${wal ? `<p class="mut num" translate="no" style="font-size:14px;text-align:center;margin-top:8px">${esc(short(wal))}</p>` : ''}`;
   const closed = () => '<p style="text-align:center;font-size:17px;margin:20px 0 6px">Поповнення й вивід ще не відкрито.</p>';
@@ -27,11 +30,11 @@
     in() {
       if (!d.pay) return closed();
       if (!d.topup) return `<p style="text-align:center;font-size:18px;font-weight:700;margin:20px 0 8px">Поповнення ще закрито</p><p class="mut" style="text-align:center">Грайте безкоштовно: щодня даємо до 1 000 зірок</p>${d.freeIn ? `<p class="num" style="text-align:center;margin-top:12px">Наступні зірки: ${new Date(Date.now() + d.freeIn * 1e3).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</p>` : ''}`;
-      const p = items.find(p => p.id === pack);
       return seg([['stars', 'Telegram Stars'], ['ton', 'TON Connect']], how, 'whow')
-        + `<div class="row" style="margin-top:12px;gap:8px">${items.filter(p => p.credit).map(p => `<button class="chip num" style="flex:1;padding:0;${p.id === pack ? 'border-color:#7f8dff;background:#2c3677;color:#fff' : ''}" data-a="wpk" data-v="${p.id}" aria-pressed="${p.id === pack}">${p.credit} ⭐</button>`).join('')}</div>`
+        + `<label class="mut" for="wamt" style="display:block;margin:14px 0 8px">Скільки зірок поповнити</label><input type="number" id="wamt" min="${MIN}" max="${MAX}" step="1" inputmode="numeric" value="${esc(amt)}">`
+        + `<div class="row" style="margin-top:10px;gap:8px">${[10, 50, 100, 500, 1000].map(n => `<button class="chip num" style="flex:1;padding:0" data-a="wpk" data-v="${n}">${ui.f(n)}</button>`).join('')}</div>`
         + (how === 'ton' ? connect() : '')
-        + `<button class="btn big w" style="margin-top:12px" data-a="wpay" ${busy || !p ? 'disabled' : ''}>Оплатити ${p ? how === 'ton' ? p.ton + ' TON' : p.stars + ' ⭐' : ''}</button>`
+        + `<button class="btn big w" style="margin-top:12px" id="wpb" data-a="wpay" ${busy || !okAmt() ? 'disabled' : ''}>${payText()}</button>`
         + `<p class="mut" style="font-size:14px;text-align:center;margin-top:12px">${how === 'ton' ? 'Справжня мережа TON, спишуться реальні гроші' : 'Спишуться справжні зірки Telegram'}</p><p class="mut" style="font-size:14px;text-align:center;margin-top:4px">Мінімальне поповнення: 10 ⭐</p>`;
     },
     out() {
@@ -74,14 +77,14 @@
     wtop: () => ask ? run(async () => { ask = false; const r = await P.api('admin/topup', { on: !d.topup }); ui.toast(r.topup ? 'Поповнення відкрито для всіх' : 'Поповнення закрито для всіх'); }) : (ask = true, sheet()),
     wtab: v => { ask = false; tab = v; sheet(); if (v === 'out') watch(); },
     whow: v => { how = v; sheet(); if (v === 'ton') watch(); },
-    wpk: v => { pack = v; sheet(); },
+    wpk: v => { amt = v; sheet(); },
     // Вікно гри закриваємо: воно лежить у верхньому шарі й перекрило б TON Connect.
     wcon: async () => {
       if (wal) return P.disconnectWallet();
       ui.close();
       try { if (await P.connectWallet()) { ui.toast('Гаманець підключено'); sheet(); } } catch (e) { ui.toast(e.text || 'Не вдалося підключити гаманець'); }
     },
-    wpay: () => run(async () => { ui.close(); ui.toast('Очікуємо оплату…'); ui.toast(DONE[await P[how](pack)]); }),
+    wpay: () => okAmt() && run(async () => { ui.close(); ui.toast('Очікуємо оплату…'); ui.toast(DONE[await P[how]('topup_' + +amt)]); }),
     wreq: () => run(async () => {
       const stars = Number(sum), address = (to || wal).trim();
       if (!Number.isInteger(stars) || stars < 1) return ui.toast('Вкажіть цілу кількість зірок');
@@ -93,6 +96,7 @@
     wadm: () => { location.href = '/admin' + location.hash; },
   };
   document.addEventListener('input', e => {
+    if (e.target.id === 'wamt') { amt = e.target.value.trim(); const b = document.getElementById('wpb'); if (b) { b.textContent = payText(); b.disabled = busy || !okAmt(); } }
     if (e.target.id === 'wsum') { sum = e.target.value; got(); }
     if (e.target.id === 'wto') to = e.target.value;
   });
@@ -109,7 +113,6 @@
       try {
         await load('https://telegram.org/js/telegram-web-app.js'); await load('/payments.js'); P = window.DropiPayments;
         const tg = window.Telegram.WebApp; tg.ready(); tg.expand();
-        items = (await (await fetch('/api/products')).json()).items;
       } catch { err = 'Немає звʼязку з сервером.'; return draw(); }
       await refresh();
       if (!d) return;
