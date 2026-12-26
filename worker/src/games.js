@@ -1,6 +1,6 @@
 // Ігри на головному балансі. Усе випадкове, усі суми й перевірки тільки тут: телефон лише показує результат.
 import { PRICE, CASES } from './catalog.js';
-import { BALANCE, isAdmin } from './ledger.js';
+import { BALANCE, TOPUP_ON, isAdmin } from './ledger.js';
 
 const fail = (error, status = 400) => Object.assign(Error(error), { status });
 const uid = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -65,9 +65,10 @@ const bjEnd = s => { // дилер добирає до 17, далі порівн
 export const bjTest = { deck, pts, bjEnd };
 
 /* ---------- каса: кожна операція це одна транзакція ---------- */
-const REAL = `max(0,${BALANCE})`, BONUS = '(SELECT bonus FROM purse WHERE user_id=?1)';
+// Доки поповнення закриті, справжні зірки у ставках участі не беруть.
+const REAL = `(CASE WHEN ${TOPUP_ON} THEN max(0,${BALANCE}) ELSE 0 END)`, BONUS = '(SELECT bonus FROM purse WHERE user_id=?1)';
 const mk = (env, user) => env.DB.prepare('INSERT OR IGNORE INTO purse(user_id) VALUES(?)').bind(user.id);
-const purseSql = env => env.DB.prepare(`SELECT ${BALANCE} AS real, coalesce(${BONUS},0) AS bonus`);
+const purseSql = env => env.DB.prepare(`SELECT CASE WHEN ${TOPUP_ON} THEN ${BALANCE} ELSE 0 END AS real, coalesce(${BONUS},0) AS bonus`);
 const view = async (env, user, res, extra) => {
   const [p, g] = res.slice(-2).map(r => r.results);
   return { ...extra, real: p[0].real, bonus: p[0].bonus, total: p[0].real + p[0].bonus, gifts: g.map(x => [x.id, x.item, x.bonus]) };

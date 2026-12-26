@@ -12,6 +12,17 @@ export const BALANCE = `((SELECT coalesce(sum(CAST(substr(item_id,7) AS INTEGER)
   - (SELECT coalesce(sum(stars),0) FROM spends WHERE user_id=?1)
   - (SELECT coalesce(sum(stars),0) FROM withdrawals WHERE user_id=?1 AND status<>'rejected')
   + coalesce((SELECT real FROM purse WHERE user_id=?1),0))`;
+// Перемикач адміністратора. Доки поповнення закриті, у ставках беруть участь лише безкоштовні зірки.
+export const TOPUP_ON = "EXISTS(SELECT 1 FROM settings WHERE k='topup' AND v='on')";
+export const topupOpen = async env => !!(await env.DB.prepare(`SELECT ${TOPUP_ON} AS n`).first()).n;
+export const FREE_STARS = 1000;
+// Раз на добу доводимо запас безкоштовних зірок до FREE_STARS. Вивести їх не можна.
+async function freeStars(env, user) {
+  const t = now(), r = await env.DB.batch([env.DB.prepare('INSERT OR IGNORE INTO purse(user_id) VALUES(?)').bind(user.id),
+    env.DB.prepare('SELECT bonus FROM purse WHERE user_id=?').bind(user.id),
+    env.DB.prepare(`UPDATE purse SET bonus=?2, free_at=?3 WHERE user_id=?1 AND bonus<?2 AND free_at<=?3-86400 AND NOT ${TOPUP_ON}`).bind(user.id, FREE_STARS, t)]);
+  return r[2].meta.changes ? FREE_STARS - r[1].results[0].bonus : 0;
+}
 export const balanceOf = async (db, user) => (await db.prepare(`SELECT ${BALANCE} AS n`).bind(user).first()).n;
 
 // Вивід навмисно працює лише в тестовій мережі. Для справжніх грошей потрібні ліцензія та окрема перевірка.
@@ -35,18 +46,21 @@ export const testerOnly = user => {};
 export const wallet = async (env, user) => {
   await refer(env.DB, user.id, user.start);
   await seen(env.DB, user);
+  const free = await freeStars(env, user), topup = await topupOpen(env);
   const [ref, pass, top, fun, bon] = await env.DB.batch([
     env.DB.prepare(`SELECT count(DISTINCT r.user_id) AS friends, coalesce(sum(CAST(substr(o.item_id,7) AS INTEGER)),0) AS stars
       FROM referrals r LEFT JOIN orders o ON o.user_id=r.user_id AND o.status='paid' AND substr(o.item_id,1,6)='topup_' WHERE r.referrer_id=?`).bind(user.id),
     env.DB.prepare('SELECT 1 FROM spends WHERE user_id=? AND item=?').bind(user.id, passItem()),
     env.DB.prepare("SELECT coalesce(sum(CAST(substr(item_id,7) AS INTEGER)),0) AS n FROM orders WHERE user_id=? AND status='paid' AND substr(item_id,1,6)='topup_'").bind(user.id),
     env.DB.prepare("SELECT id, game, real+bonus AS bet, payout, at, CASE WHEN game IN ('case','up','merge') THEN state END AS state FROM rounds WHERE user_id=? AND status='done' ORDER BY at DESC, rowid DESC LIMIT 50").bind(user.id),
-    env.DB.prepare('SELECT bonus FROM purse WHERE user_id=?').bind(user.id),
+    env.DB.prepare('SELECT bonus, free_at FROM purse WHERE user_id=?').bind(user.id),
   ]);
-    return {
-   id: user.id, nick: nick(user.id), pay: true, pass: pass.results.length > 0, topped: top.results[0].n,
+  const balance = await balanceOf(env.DB, user.id), bonus = bon.results[0].bonus;
+  return {
+    topup, free, freeStars: FREE_STARS, freeIn: Math.max(0, bon.results[0].free_at + 86400 - now()), play: topup ? balance + bonus : bonus,
+    id: user.id, nick: nick(user.id), pay: true, pass: pass.results.length > 0, topped: top.results[0].n,
     ref: { friends: ref.results[0].friends, stars: ref.results[0].stars, income: ref.results[0].stars * REF_PERCENT / 100 },
-    balance: await balanceOf(env.DB, user.id), bonus: bon.results[0]?.bonus || 0, history: await history(env.DB, user.id, false),
+    balance, bonus, history: await history(env.DB, user.id, false),
     rounds: fun.results.map(({ state, ...g }) => { const s = JSON.parse(state || '{}'); return { ...g, items: s.items || (s.item ? [s.item] : s.ok ? [s.to] : []) }; }),
     admin: isAdmin(env, user), withdraw: true, tonPerStar: NANO_PER_STAR / 1e9,
   };
@@ -96,6 +110,12 @@ async function settle(env, w) {
 const status = async (env, id) => ({ id, status: (await one(env.DB, id)).status });
 
 export const admin = {
+  async topup(env, user, b) {
+    if (typeof b.on !== 'boolean') throw fail('json', 400);
+    await env.DB.prepare("INSERT INTO settings(k,v) VALUES('topup',?1) ON CONFLICT(k) DO UPDATE SET v=?1").bind(b.on ? 'on' : 'off').run();
+    log(b.on ? 'topup_opened' : 'topup_closed', user);
+    return { topup: await topupOpen(env) };
+  },
   async list(env, user, b) {
     const { results } = await env.DB.prepare(`SELECT w.*, p.name FROM withdrawals w LEFT JOIN players p ON p.tg_id=w.user_id
       WHERE ?1='' OR w.status=?1 ORDER BY w.created_at DESC, w.id LIMIT 200`).bind(String(b.status || '')).all();

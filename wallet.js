@@ -9,7 +9,7 @@
   const GAME = { case: 'Кейси', up: 'Апгрейд', road: 'Бегемот', rocket: 'Ракета', storm: 'Шторм', flight: 'Рейс', house: 'Особняк', mines: 'Міни', bj: 'Блекджек', plinko: 'Plinko', merge: 'Злиття', arena: 'Арена' };
   const STATE = { paid: 'Виконано', pending: 'Очікує підтвердження', approved: 'Виплачується', rejected: 'Відхилено, зірки повернуто', failed: 'Повернуто' };
   const DONE = { paid: 'Оплату підтверджено', pending: 'Платіж обробляється. Баланс оновиться автоматично', cancelled: 'Оплату скасовано', failed: 'Оплата не пройшла' };
-  let ui, P, d = null, items = [], err = '', tab = 'in', how = 'stars', pack = 'topup_10', wal = '', watching, sum = '', to = '', busy = false, isOpen = false;
+  let ui, P, d = null, items = [], err = '', tab = 'in', how = 'stars', pack = 'topup_10', wal = '', watching, sum = '', to = '', busy = false, isOpen = false, ask = false;
 
   const draw = () => {
     const w = document.getElementById('wb');
@@ -17,7 +17,7 @@
     if (isOpen && document.getElementById('dlg').open) sheet();
   };
   const refresh = async () => {
-    try { d = await P.api('wallet'); err = ''; ui.sync(d); } catch (e) { err = e.text || 'Немає звʼязку з сервером.'; }
+    try { d = await P.api('wallet'); err = ''; ui.sync(d); if (d.free) ui.toast('+' + ui.f(d.free) + ' безкоштовних зірок'); } catch (e) { err = e.text || 'Немає звʼязку з сервером.'; }
     draw();
   };
   const seg = (l, cur, a) => `<div class="seg">${l.map(([k, n]) => `<button class="${k === cur ? 'on' : ''}" data-a="${a}" data-v="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
@@ -26,6 +26,7 @@
   const VIEW = {
     in() {
       if (!d.pay) return closed();
+      if (!d.topup) return `<p style="text-align:center;font-size:18px;font-weight:700;margin:20px 0 8px">Поповнення ще закрито</p><p class="mut" style="text-align:center">Грайте безкоштовно: щодня даємо до 1 000 зірок</p>${d.freeIn ? `<p class="num" style="text-align:center;margin-top:12px">Наступні зірки: ${new Date(Date.now() + d.freeIn * 1e3).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</p>` : ''}`;
       const p = items.find(p => p.id === pack);
       return seg([['stars', 'Telegram Stars'], ['ton', 'TON Connect']], how, 'whow')
         + `<div class="row" style="margin-top:12px;gap:8px">${items.filter(p => p.credit).map(p => `<button class="chip num" style="flex:1;padding:0;${p.id === pack ? 'border-color:#7f8dff;background:#2c3677;color:#fff' : ''}" data-a="wpk" data-v="${p.id}" aria-pressed="${p.id === pack}">${p.credit} ⭐</button>`).join('')}</div>`
@@ -51,7 +52,7 @@
   const sheet = () => {
     isOpen = true;
     if (!d) return ui.sheet('Гаманець', `<p class="mut">${err || 'Завантаження…'}</p>`);
-    ui.sheet('Гаманець', `<p class="num" style="font:800 34px var(--h);text-align:center;margin:0 0 16px">${ui.f(d.balance + d.bonus)} ⭐</p>${d.bonus ? `<p class="mut num" style="text-align:center;margin:-10px 0 16px;font-size:14px">Вивести можна ${ui.f(d.balance)} ⭐<br>Бонусні зірки: ними можна грати, вивести не можна</p>` : ''}${seg([['in', 'Поповнити'], ['out', 'Вивести'], ['log', 'Історія']], tab, 'wtab')}<div style="margin-top:16px">${VIEW[tab]()}</div><p class="mut" style="font-size:14px;text-align:center;margin-top:14px">Ваш нік у LIVE: <b translate="no">${esc(d.nick)}</b></p>${d.admin ? '<button class="btn alt w" style="margin-top:16px" data-a="wadm">Адмін-панель</button>' : ''}`);
+    ui.sheet('Гаманець', `<p class="num" style="font:800 34px var(--h);text-align:center;margin:0 0 16px">${ui.f(d.play)} ⭐</p>${d.bonus ? `<p class="mut num" style="text-align:center;margin:-10px 0 16px;font-size:14px">Вивести можна ${ui.f(d.balance)} ⭐<br>Бонусні зірки: ними можна грати, вивести не можна</p>` : ''}${seg([['in', 'Поповнити'], ['out', 'Вивести'], ['log', 'Історія']], tab, 'wtab')}<div style="margin-top:16px">${VIEW[tab]()}</div><p class="mut" style="font-size:14px;text-align:center;margin-top:14px">Ваш нік у LIVE: <b translate="no">${esc(d.nick)}</b></p>${d.admin ? `<div style="margin-top:16px;padding:14px;border:1px solid var(--line,#2a2f45);border-radius:16px"><p style="text-align:center;margin-bottom:10px"><b>${d.topup ? 'Поповнення відкрито для всіх' : 'Поповнення закрито для всіх'}</b><br><span class="mut" style="font-size:14px">Цей блок бачите лише ви</span></p><button class="btn w ${d.topup ? 'alt' : ''}" data-a="wtop" ${busy ? 'disabled' : ''}>${ask ? 'Так, підтверджую' : d.topup ? 'Закрити поповнення' : 'Відкрити поповнення'}</button></div><button class="btn alt w" style="margin-top:12px" data-a="wadm">Адмін-панель</button>` : ''}`);
     got();
   };
   const watch = () => watching ??= P.wallet(a => { wal = a; draw(); }).then(a => { wal = a; draw(); }).catch(e => { console.error(e); watching = null; ui.toast('TON Connect не завантажився'); });
@@ -69,7 +70,9 @@
   };
 
   const actions = {
-    wtab: v => { tab = v; sheet(); if (v === 'out') watch(); },
+    // Перше натискання питає, друге виконує.
+    wtop: () => ask ? run(async () => { ask = false; const r = await P.api('admin/topup', { on: !d.topup }); ui.toast(r.topup ? 'Поповнення відкрито для всіх' : 'Поповнення закрито для всіх'); }) : (ask = true, sheet()),
+    wtab: v => { ask = false; tab = v; sheet(); if (v === 'out') watch(); },
     whow: v => { how = v; sheet(); if (v === 'ton') watch(); },
     wpk: v => { pack = v; sheet(); },
     // Вікно гри закриваємо: воно лежить у верхньому шарі й перекрило б TON Connect.
@@ -102,7 +105,7 @@
     open(t) { if (t) tab = t; sheet(); if (d) refresh(); },
     async init(x) {
       ui = x;
-      document.getElementById('dlg').addEventListener('close', () => { isOpen = false; });
+      document.getElementById('dlg').addEventListener('close', () => { isOpen = ask = false; });
       try {
         await load('https://telegram.org/js/telegram-web-app.js'); await load('/payments.js'); P = window.DropiPayments;
         const tg = window.Telegram.WebApp; tg.ready(); tg.expand();

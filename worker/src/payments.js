@@ -1,6 +1,7 @@
 // Оплата: Telegram Stars (XTR) і TON. Ціни задає лише сервер.
 // Баланс рахується з оплачених замовлень. Ставки й платні кейси до нього не підключені.
 import { refer } from './social.js';
+import { topupOpen } from './ledger.js';
 import { rawAddress, walletAddress, commentBoc, findPayment } from './ton.js';
 
 export const PRODUCTS = {
@@ -59,6 +60,7 @@ async function refund(env, o, tx) {
 
 export async function createInvoice(env, user, b) {
   if (!live(env)) throw fail('payments_disabled', 403);
+  if (!await topupOpen(env)) throw fail('payments_closed', 403);
   if (!env.WEBHOOK_SECRET) throw fail('stars_not_configured', 503); // без webhook оплату не підтвердити
   const o = await createOrder(env.DB, user, b.item_id, 'XTR');
   try {
@@ -75,6 +77,7 @@ export async function createInvoice(env, user, b) {
 }
 export async function createTon(env, user, b) {
   if (!live(env)) throw fail('payments_disabled', 403);
+  if (!await topupOpen(env)) throw fail('payments_closed', 403);
   const receiver = rawAddress(env.RECEIVER_WALLET), testnet = env.TON_NETWORK !== 'mainnet';
   if (!receiver) throw fail('ton_not_configured', 503);
   const o = await createOrder(env.DB, user, b.item_id, 'TON');
@@ -121,7 +124,7 @@ export async function webhook(req, env, origin) {
   const u = await req.json(), q = u.pre_checkout_query, m = u.message, p = m?.successful_payment;
   if (q) {
     const o = await getOrder(env.DB, q.invoice_payload);
-    const ok = !!o && o.status === 'pending' && o.currency === 'XTR' && q.currency === 'XTR' && o.user_id === q.from.id
+    const ok = await topupOpen(env) && !!o && o.status === 'pending' && o.currency === 'XTR' && q.currency === 'XTR' && o.user_id === q.from.id
       && String(q.total_amount) === o.amount && !(once(o.item_id) && await owned(env.DB, o.user_id, o.item_id));
     await bot(env, 'answerPreCheckoutQuery', { pre_checkout_query_id: q.id, ok, ...(!ok && { error_message: 'Рахунок уже не дійсний. Створіть новий у застосунку.' }) });
   } else if (p) {

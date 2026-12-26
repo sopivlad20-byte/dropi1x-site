@@ -9,7 +9,7 @@ import { PRICE, CASES } from '../src/catalog.js';
 const env = { BOT_TOKEN: TOKEN, ADMIN_TG_IDS: '9', PAYMENTS: 'live', TON_NETWORK: 'testnet', GAMES: 'live' };
 const setup = async (t, extra = {}) => {
   const x = await make({ ...env, ...extra }); t.after(() => x.mf.dispose());
-  const post = async (op, id = 1, b = {}) => { const r = await x.call('/api/' + (['wallet', 'withdraw'].includes(op) ? op : 'play/' + op), sign({ id, first_name: 'П' + id }), b); return [r.status, await r.json()]; };
+  const post = async (op, id = 1, b = {}) => { const r = await x.call('/api/' + (/^(wallet|withdraw|payments|admin)\b/.test(op) ? op : 'play/' + op), sign({ id, first_name: 'П' + id }), b); return [r.status, await r.json()]; };
   let n = 0; const fund = (u, stars) => x.db.prepare("INSERT INTO orders(id,user_id,item_id,amount,currency,status,tx_hash) VALUES(?1,?2,?3,'1','XTR','paid',?1)").bind('t' + ++n, u, 'topup_' + stars).run();
   // Незалежна перевірка: каса мусить дорівнювати сумі всіх раундів і продажів.
   const audit = async u => {
@@ -140,4 +140,25 @@ test('арена, рейс, шторм, історія у гаманці', async
   assert.equal((await post('arena', 1, { bet: 50 }))[1].error, 'no_lobby'); let { lobby } = (await post('arena_lobby'))[1];
   for (let i = 0; i < 15; i++) { const [, r] = await post('arena', 1, { bet: 100 }), bank = lobby.reduce((a, x) => a + x.b, 100); assert.equal(r.bank, bank); assert.equal(r.payout, r.win === lobby.length ? Math.floor(bank * .9) : 0); lobby = r.next; await post('flight', 1, { bet: 10 }); await post('storm', 1, { bet: 5 }); }
   await audit(1); const w = (await post('wallet'))[1]; assert.equal(w.rounds.length, 45); assert.deepEqual(Object.keys(w.rounds[0]).sort(), ['at', 'bet', 'game', 'id', 'items', 'payout']);
+});
+
+test('поповнення закрито: грають усі, лише на безкоштовні зірки; адміністратор відкриває однією дією', async t => {
+  const { post, fund, db } = await setup(t, { WEBHOOK_SECRET: 'h', RECEIVER_WALLET: '0:' + 'a'.repeat(64) });
+  await db.prepare('DELETE FROM settings').run(); await fund(1, 5000);
+  const w = (await post('wallet', 1))[1];
+  assert.deepEqual([w.topup, w.free, w.balance, w.bonus, w.play], [false, 1000, 5000, 1000, 1000]);
+  assert.equal((await post('wallet', 1))[1].free, 0);
+  for (const p of ['stars/create-invoice', 'ton/create-order']) assert.deepEqual((await post('payments/' + p, 1, { item_id: 'topup_10' })), [403, { error: 'payments_closed', ok: false }]);
+  assert.equal((await post('plinko', 1, { bet: 1001, mode: 0 }))[1].error, 'low_balance');
+  const r = (await post('plinko', 1, { bet: 1000, mode: 0 }))[1];
+  assert.deepEqual([r.real, r.total], [0, r.payout]);
+  assert.equal((await post('wallet', 1))[1].balance, 5000); // справжні зірки не зачеплено
+  await db.prepare('UPDATE purse SET bonus=10, free_at=free_at-86400').run();
+  assert.equal((await post('wallet', 1))[1].bonus, 1000);
+  assert.equal((await post('admin/topup', 1, { on: true }))[0], 403);
+  assert.deepEqual((await post('admin/topup', 9, { on: true }))[1], { topup: true });
+  const o = (await post('wallet', 1))[1]; assert.deepEqual([o.topup, o.play], [true, 6000]);
+  assert.equal((await post('payments/ton/create-order', 1, { item_id: 'topup_10' }))[0], 200);
+  await post('admin/topup', 9, { on: false });
+  assert.equal((await post('payments/ton/create-order', 1, { item_id: 'topup_10' }))[1].error, 'payments_closed');
 });

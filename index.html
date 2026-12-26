@@ -579,6 +579,16 @@ VIP-клуб|VIP-клуб|VIP club|VIP-клуб|VIP-клуб
 найбільший виграш|наибольший выигрыш|maximum win|ең үлкен ұтыс|найбольшы выйгрыш
 Зірки спишуться з балансу|Звёзды спишутся с баланса|Stars will be deducted from your balance|Жұлдыздар баланстан шегеріледі|Зоркі спішуцца з балансу
 Вивести можна|Можно вывести|Available to withdraw|Шығаруға болады|Можна вывесці
+Поповнення ще закрито|Пополнение пока закрыто|Top-ups are not open yet|Толтыру әлі жабық|Папаўненне пакуль закрыта
+Грайте безкоштовно: щодня даємо до 1 000 зірок|Играйте бесплатно: каждый день даём до 1 000 звёзд|Play for free: up to 1,000 stars every day|Тегін ойнаңыз: күн сайын 1 000 жұлдызға дейін береміз|Гуляйце бясплатна: кожны дзень даём да 1 000 зорак
+Наступні зірки|Следующие звёзды|Next stars|Келесі жұлдыздар|Наступныя зоркі
+безкоштовних зірок|бесплатных звёзд|free stars|тегін жұлдыз|бясплатных зорак
+Поповнення відкрито для всіх|Пополнение открыто для всех|Top-ups are open for everyone|Толтыру бәріне ашық|Папаўненне адкрыта для ўсіх
+Поповнення закрито для всіх|Пополнение закрыто для всех|Top-ups are closed for everyone|Толтыру бәріне жабық|Папаўненне закрыта для ўсіх
+Цей блок бачите лише ви|Этот блок видите только вы|Only you can see this|Мұны тек сіз көресіз|Гэты блок бачыце толькі вы
+Відкрити поповнення|Открыть пополнение|Open top-ups|Толтыруды ашу|Адкрыць папаўненне
+Закрити поповнення|Закрыть пополнение|Close top-ups|Толтыруды жабу|Закрыць папаўненне
+Так, підтверджую|Да, подтверждаю|Yes, confirm|Иә, растаймын|Так, пацвярджаю
 Бонусні зірки: ними можна грати, вивести не можна|Бонусные звёзды: ими можно играть, вывести нельзя|Bonus stars: you can play with them but not withdraw them|Бонус жұлдыздар: ойнауға болады, шығаруға болмайды|Бонусныя зоркі: імі можна гуляць, вывесці нельга
 Гри скоро відкриємо|Игры скоро откроем|Games are opening soon|Ойындар жақында ашылады|Гульні хутка адкрыем
 Досить|Хватит|Stand|Жетеді|Хопіць
@@ -942,6 +952,7 @@ DROPI1X не принадлежит Telegram и не связан с ним.
 Баланс
 Баланс один. На нём звёзды, которые вы пополнили и выиграли. Из него делаются ставки и запрашивается вывод.
 Бонусные звёзды даются бесплатно. Ими можно играть, но вывести их и выигрыш с них нельзя.
+Пока пополнение закрыто, играть можно только на бонусные звёзды.
 В ставке сначала тратятся пополненные звёзды, потом бонусные. Выигрыш делится в той же доле.
 Ставка списывается сразу. Если игра прервалась, её можно продолжить при следующем входе.
 Игры и подарки
@@ -1153,8 +1164,8 @@ const bjFin=async r=>{busy=1;const j=bj,re=()=>{if(V=='bj'){$('#m').innerHTML=M.
 const bjMove=async a=>{if(net||bj.s!=1||busy)return;net=1;const r=await srv('bj_move',{a});net=0;if(!r)return;if(a=='double')S.spent+=bj.b;beep(520,.06);if(r.done)return bjFin(r);bj.p=r.p;fix();go('bj',1)};
 const arFrom=l=>({st:0,sv:1,pl:l.map((x,i)=>({k:i,n:N[x.n%N.length],b:x.b,c:['#35d08a','#ff4f8e','#ffb92e','#1fc2d8'][i],im:['png','kot','zir','pry'][i]}))});
 const arNew=async()=>{const r=await srv('arena_lobby',{},1);if(r){ar=arFrom(r.lobby);if(V=='arena'&&!busy)go('arena',1)}};
-let sfr=0,svOn=0;const svInit=async()=>{const r=await srv('state',{},1);if(!r){S.bal=tot=WAL.data()?.balance||0;hud();return}S.dg=Date.now()+r.dailyIn*1e3-864e5;sfr=r.friendCases;fix();const o=r.rounds;if(o.mines)mn={b:o.mines.bet,n:o.mines.n,o:o.mines.o,m:[],dead:0};if(o.house)hs={b:o.house.bet,n:o.house.r.length,r:o.house.r,dead:0};if(o.road)rd={d:o.road.d,bet:o.road.bet,last:o.road.bet,n:o.road.n,dead:0};if(o.bj)bj={s:1,b:o.bj.bet,p:o.bj.p,d:[o.bj.d[0],'??'],t:'Ваш хід'};if(o.rocket){rk.st='fly';rk.end=1;rk.t=performance.now()-o.rocket.t*1e3;rk.bet=o.rocket.bet;rk.auto=o.rocket.auto;rk.cr=1e9;rk.out=0;rk.pl=[];svWatch()}arNew();if(!busy&&!$('#dlg').open)go(V,1)};
+let sfr=0,svOn=0;const svInit=async()=>{const r=await srv('state',{},1);if(!r){S.bal=tot=WAL.data()?.play||0;hud();return}S.dg=Date.now()+r.dailyIn*1e3-864e5;sfr=r.friendCases;fix();const o=r.rounds;if(o.mines)mn={b:o.mines.bet,n:o.mines.n,o:o.mines.o,m:[],dead:0};if(o.house)hs={b:o.house.bet,n:o.house.r.length,r:o.house.r,dead:0};if(o.road)rd={d:o.road.d,bet:o.road.bet,last:o.road.bet,n:o.road.n,dead:0};if(o.bj)bj={s:1,b:o.bj.bet,p:o.bj.p,d:[o.bj.d[0],'??'],t:'Ваш хід'};if(o.rocket){rk.st='fly';rk.end=1;rk.t=performance.now()-o.rocket.t*1e3;rk.bet=o.rocket.bet;rk.auto=o.rocket.auto;rk.cr=1e9;rk.out=0;rk.pl=[];svWatch()}arNew();if(!busy&&!$('#dlg').open)go(V,1)};
 if(WAL){$('header').classList.add('wal');$('header>.btn').outerHTML=`<button class="btn num" data-a="top" data-v="w" aria-label="Гаманець">${s}<span id="wb">0</span><b>+</b></button>`;WAL.init({sheet,toast,close:shut,f,online,live:(l,me)=>{LV=l.filter(w=>IT[w.item]).slice(0,8).map(w=>[w.nick==me?'Ви':w.nick,IT[w.item]]);drawLv()},
-sync:d=>{ensure();const v=d.pass?1:0,ch=S.ps.vip!=v||S.top!=d.topped;S.ps.vip=v;S.top=d.topped;if(!svOn){svOn=1;svInit()}else if(!busy&&!net&&!pb&&d.balance+d.bonus!=tot&&!(rk.bet&&!rk.out)){tot=d.balance+d.bonus;fix()}save();if(ch&&!busy&&!rd.bet&&!mn.b&&!hs.b&&!bj.s&&!$('#dlg').open&&['tasks','ref','bonus','cases'].includes(V))go(V,1)}})}
+sync:d=>{ensure();const v=d.pass?1:0,ch=S.ps.vip!=v||S.top!=d.topped;S.ps.vip=v;S.top=d.topped;if(!svOn){svOn=1;svInit()}else if(!busy&&!net&&!pb&&d.play!=tot&&!(rk.bet&&!rk.out)){tot=d.play;fix()}save();if(ch&&!busy&&!rd.bet&&!mn.b&&!hs.b&&!bj.s&&!$('#dlg').open&&['tasks','ref','bonus','cases'].includes(V))go(V,1)}})}
 go('games');rtick();
 }</script></body></html>
