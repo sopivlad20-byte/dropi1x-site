@@ -26,7 +26,7 @@
   const VIEW = {
     in() {
       if (!d.pay) return closed();
-      if (!d.topup) return `<p style="text-align:center;font-size:18px;font-weight:700;margin:20px 0 8px">Поповнення ще закрито</p><p class="mut" style="text-align:center">Грайте безкоштовно: щодня даємо до 1 000 зірок</p>${d.freeIn ? `<p class="num" style="text-align:center;margin-top:12px">Наступні зірки: ${new Date(Date.now() + d.freeIn * 1e3).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</p>` : ''}`;
+      if (!d.topup) return `<p style="text-align:center;font-size:18px;font-weight:700;margin:20px 0 8px">Поповнення ще закрито</p><p class="mut" style="text-align:center">Грайте безкоштовно: щодня даємо до 1 000 зірок</p>${d.freeIn ? `<p class="num" style="text-align:center;margin-top:12px">Наступні зірки: ${new Date(Date.now() + d.freeIn * 1e3).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</p>` : ''}`;
       const p = items.find(p => p.id === pack);
       return seg([['stars', 'Telegram Stars'], ['ton', 'TON Connect']], how, 'whow')
         + `<div class="row" style="margin-top:12px;gap:8px">${items.filter(p => p.credit).map(p => `<button class="chip num" style="flex:1;padding:0;${p.id === pack ? 'border-color:#7f8dff;background:#2c3677;color:#fff' : ''}" data-a="wpk" data-v="${p.id}" aria-pressed="${p.id === pack}">${p.credit} ⭐</button>`).join('')}</div>`
