@@ -2,10 +2,11 @@
 // Баланс ніде не зберігається окремо: це оплачені поповнення та 3% від поповнень запрошених,
 // мінус невідхилені заявки й покупки з балансу, плюс результат ігор (purse.real). Бонусні зірки сюди не входять: вивести їх не можна. Повернення платежу саме зменшує баланс і бонус.
 import { nick, refer, seen } from './social.js';
+import { passBuy } from './pass.js';
 import { rawAddress, walletAddress, commentBoc, findPayment } from './ton.js';
 
 const NANO_PER_STAR = 1e7, MAX_OPEN = 3, SIGN_TIME = 600;
-const PASS_PRICE = 500, REF_PERCENT = 3;
+const REF_PERCENT = 3;
 const fail = (error, status) => Object.assign(Error(error), { status });
 export const BALANCE = `((SELECT coalesce(sum(CAST(substr(item_id,7) AS INTEGER)),0) FROM orders WHERE user_id=?1 AND status='paid' AND substr(item_id,1,6)='topup_')
   + (SELECT coalesce(sum(CAST(substr(o.item_id,7) AS INTEGER)),0)*${REF_PERCENT}/100 FROM referrals r JOIN orders o ON o.user_id=r.user_id WHERE r.referrer_id=?1 AND o.status='paid' AND substr(o.item_id,1,6)='topup_')
@@ -39,7 +40,6 @@ const history = async (db, user, all) => (await db.prepare(`SELECT * FROM (
     FROM referrals r JOIN orders o ON o.user_id=r.user_id WHERE r.referrer_id=?1 AND o.status='paid' AND substr(o.item_id,1,6)='topup_'
 ) ORDER BY created_at DESC, id LIMIT 200`).bind(user, all ? 1 : 0).all()).results;
 
-const passItem = () => 'pass_' + new Date().toISOString().slice(0, 7);
 // Справжні платежі, покупки й вивід відкриті лише тестерам, доки немає ліцензії.
 export const testerOnly = user => {};
 
@@ -50,7 +50,7 @@ export const wallet = async (env, user) => {
   const [ref, pass, top, fun, bon] = await env.DB.batch([
     env.DB.prepare(`SELECT count(DISTINCT r.user_id) AS friends, coalesce(sum(CAST(substr(o.item_id,7) AS INTEGER)),0) AS stars
       FROM referrals r LEFT JOIN orders o ON o.user_id=r.user_id AND o.status='paid' AND substr(o.item_id,1,6)='topup_' WHERE r.referrer_id=?`).bind(user.id),
-    env.DB.prepare('SELECT 1 FROM spends WHERE user_id=? AND item=?').bind(user.id, passItem()),
+    env.DB.prepare('SELECT 1 FROM pass WHERE user_id=? AND vip=1 AND ends>?').bind(user.id, now()),
     env.DB.prepare("SELECT coalesce(sum(CAST(substr(item_id,7) AS INTEGER)),0) AS n FROM orders WHERE user_id=? AND status='paid' AND substr(item_id,1,6)='topup_'").bind(user.id),
     env.DB.prepare("SELECT id, game, real+bonus AS bet, payout, at, CASE WHEN game IN ('case','up','merge') THEN state END AS state FROM rounds WHERE user_id=? AND status='done' ORDER BY at DESC, rowid DESC LIMIT 50").bind(user.id),
     env.DB.prepare('SELECT bonus, free_at FROM purse WHERE user_id=?').bind(user.id),
@@ -68,9 +68,9 @@ export const wallet = async (env, user) => {
 
 export async function buyPass(env, user) {
   testerOnly(user);
-  const r = await env.DB.prepare(`INSERT OR IGNORE INTO spends(user_id,item,stars) SELECT ?1,?2,?3 WHERE ${BALANCE}>=?3`).bind(user.id, passItem(), PASS_PRICE).run();
+  const ok = await passBuy(env, user, BALANCE);
   const w = await wallet(env, user);
-  if (!r.meta.changes && !w.pass) throw fail('low_balance', 409);
+  if (!ok && !w.pass) throw fail('low_balance', 409);
   return w;
 }
 

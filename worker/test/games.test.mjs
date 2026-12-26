@@ -168,3 +168,35 @@ test('найменше поповнення 10 зірок: Stars і TON', async 
   for (const p of ['stars/create-invoice', 'ton/create-order']) for (const n of [1, 9]) assert.equal((await post('payments/' + p, 1, { item_id: 'topup_' + n }))[1].error, 'unknown_item');
   const o = (await post('payments/ton/create-order', 1, { item_id: 'topup_10' })); assert.deepEqual([o[0], o[1].amount], [200, '100000000']);
 });
+
+test('пас на сервері: рівні лише за виконані завдання, нагороди один раз, 30 днів, VIP можна вивести', async t => {
+  const { post, fund, db, call } = await setup(t); await fund(1, 1000);
+  const { PASS, PRICE, CASES } = await import('../src/catalog.js'), { tasksOf } = await import('../src/pass.js');
+  assert.equal(PASS.v.reduce((a, x) => a + (x[0] === 'c' ? CASES[x.slice(2)].p : PRICE[x.slice(2)]), 0), 2000);
+  for (let d = 20000; d < 20800; d++) for (const x of tasksOf(d)) assert.ok(x.b > 0 && PASS.tasks[x.n]);
+  let p = (await post('pass'))[1]; assert.deepEqual([p.xp, p.vip, p.tasks.length], [0, 0, 4]);
+  assert.equal((await post('pass_task', 1, { i: 0 }))[1].error, 'task_open');
+  assert.equal((await post('pass_claim', 1, { r: 'f1' }))[1].error, 'no_reward');
+  await post('case', 1, { c: 'day' });
+  const q = await Promise.all([1, 2, 3].map(() => post('pass_task', 1, { i: 0 }))); assert.equal(q.filter(x => x[0] === 200).length, 1);
+  assert.equal((await post('pass'))[1].xp, 5);
+  // покупка: одне списання, 30 днів
+  const real = (await post('wallet'))[1].balance; await db.prepare('UPDATE pass SET ends=ends-2000000').run();
+  const buy = async () => (await (await call('/api/pass', sign({ id: 1, first_name: 'П1' }), {})).json()).pass; assert.deepEqual(await Promise.all([buy(), buy(), buy()]), [true, true, true]);
+  p = (await post('pass'))[1]; assert.equal(real - (await post('wallet'))[1].balance, 500); assert.ok(Math.abs(p.endsIn - 30 * 86400) < 5); assert.equal(p.xp, 5);
+  // 50 рівнів: усе забирається рівно один раз
+  await db.prepare('UPDATE pass SET xp=95').run(); assert.equal((await post('pass_claim', 1, { r: 'v10' }))[1].error, 'no_reward');
+  await db.prepare('UPDATE pass SET xp=500').run();
+  assert.equal((await post('pass_claim', 1, { r: 'v50' }))[1].gifts.at(-1).slice(1).join(), 'x5,0');
+  const c = (await Promise.all([1, 2, 3].map(() => post('pass_claim', 1, { r: 'all' })))).filter(x => x[0] === 200); assert.deepEqual([c.length, c[0][1].n], [1, 99]);
+  assert.equal((await db.prepare("SELECT sum(price) AS n FROM gifts WHERE bonus=0").first()).n, 1380);
+  assert.deepEqual((await db.prepare('SELECT bonus, count(*) AS n FROM tickets GROUP BY 1').all()).results, [{ bonus: 0, n: 8 }, { bonus: 1, n: 10 }]);
+  // безкоштовний кейс: гроші не списуються, вдруге не відкривається, спершу VIP
+  const had = (await post('wallet'))[1].balance, o = await Promise.all([1, 2, 3, 4].map(() => post('case', 1, { c: 'ily', n: 1, t: 1 }))), won = o.filter(x => x[0] === 200);
+  assert.equal(won.length, 2); assert.deepEqual(won.map(x => x[1].gifts.at(-1)[2]).sort(), [0, 1]); assert.equal((await post('wallet'))[1].balance, had);
+  // продані VIP-подарунки йдуть у суму для виводу
+  const g = (await post('pass_claim', 1, { r: 'v1' })); assert.equal(g[1].error, 'no_reward');
+  const x5 = (await post('state'))[1].gifts.find(x => x[1] === 'x5'); await post('sell', 1, { ids: [x5[0]] }); assert.equal((await post('wallet'))[1].balance, had + 300);
+  // новий сезон
+  await db.prepare('UPDATE pass SET ends=1').run(); p = (await post('pass'))[1]; assert.deepEqual([p.xp, p.vip, p.claims.length, p.season], [0, 0, 0, 2]); assert.equal((await post('wallet'))[1].pass, false);
+});

@@ -1,5 +1,6 @@
 // Ігри на головному балансі. Усе випадкове, усі суми й перевірки тільки тут: телефон лише показує результат.
 import { PRICE, CASES } from './catalog.js';
+import { passState, passTask, passClaim } from './pass.js';
 import { BALANCE, TOPUP_ON, isAdmin } from './ledger.js';
 
 const fail = (error, status = 400) => Object.assign(Error(error), { status });
@@ -167,6 +168,16 @@ const OPS = {
     const c = Object.hasOwn(CASES, b.c) && CASES[b.c], n = c?.p ? b.n : 1;
     if (!c || !Number.isInteger(n) || n < 1 || n > 5) throw fail('bad_case');
     const items = Array.from({ length: n }, () => rollCase(b.c));
+    if (b.t) { // безкоштовне відкриття з паса; спершу ті, з яких подарунок можна вивести
+      const k = 'k' + uid(), db = env.DB, one = 'FROM tickets WHERE used=?1';
+      const r = await db.batch([mk(env, user),
+        db.prepare('UPDATE tickets SET used=?3 WHERE id=(SELECT id FROM tickets WHERE user_id=?1 AND box=?2 AND used IS NULL ORDER BY bonus, id LIMIT 1)').bind(user.id, b.c, k),
+        db.prepare(`INSERT INTO gifts(user_id,item,price,bonus,src,at) SELECT user_id,?2,?3,bonus,?1,?4 ${one}`).bind(k, items[0], PRICE[items[0]], sec()),
+        db.prepare(`INSERT INTO rounds(id,user_id,game,real,bonus,status,state,at) SELECT ?1,user_id,'case',0,0,'done',?2,?3 ${one}`).bind(k, JSON.stringify({ c: b.c, items: items.slice(0, 1) }), sec()), ...tail(env, user)]);
+      if (!r[1].meta.changes) throw fail('no_ticket', 409);
+      await db.batch([...live(env, user, items.slice(0, 1)), db.prepare('SELECT 1')]);
+      return view(env, user, r, { items: items.slice(0, 1) });
+    }
     if (c.p) return { items, ...(await place(env, user, 'case', c.p * n, { c: b.c, items }, { items })).v };
     const k = uid(), day = b.c === 'day', db = env.DB; // безкоштовні: подарунок бонусний, вивести його ціну не можна
     const r = await db.batch([mk(env, user), day
@@ -176,6 +187,8 @@ const OPS = {
     if (!r[1].meta.changes) throw fail('too_early', 409);
     return view(env, user, r, { items, ...(day && { dailyIn: DAY }) });
   },
+  pass: passState, pass_task: passTask,
+  async pass_claim(env, user, b) { const c = await passClaim(env, user, b); return view(env, user, await env.DB.batch(tail(env, user)), { ...c, pass: await passState(env, user) }); },
   async sell(env, user, b) {
     const list = ids(b.ids, 1000), n = 's' + uid();
     const sum = f => `(SELECT coalesce(sum(price),0) FROM gifts WHERE gone=?2 AND bonus=${f})`;
