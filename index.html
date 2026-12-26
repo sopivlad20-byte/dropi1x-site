@@ -305,11 +305,11 @@ mch|Light Sword|33900
 frg-3|Orchid Kissed Frog|37800
 aur|Rose Astral Shard|42433
 drp|AI Core|73693
-x1|Chill Flame|150
-x2|Lime Chill Flame|250
-x3|Azure Locket|400
-x4|Mint Diamond Tiara|600
-x5|Orchid AI Core|1000`.split('\n').map(l=>{const[id,n,p]=l.split('|');return{id,n,p:+p,src:`i/${id}.webp`}}),
+x1|Chill Flame|40
+x2|Lime Chill Flame|80
+x3|Azure Locket|130
+x4|Mint Diamond Tiara|200
+x5|Orchid AI Core|300`.split('\n').map(l=>{const[id,n,p]=l.split('|');return{id,n,p:+p,src:`i/${id}.webp`}}),
 IT=Object.fromEntries(I.map(i=>[i.id,i])),RR=[[60,'Звичайний','#8d96b8'],[800,'Незвичайний','#3a7bff'],[2500,'Рідкісний','#8a4dff'],[6000,'Епічний','#f0489f'],[12000,'Легендарний','#f43d4e'],[1/0,'Золотий','#f5bd3b']];
 for(const i of I){i.x=/^x\d$/.test(i.id);i.r=i.x?RR[5]:RR.find(r=>i.p<r[0])}const IP=I.filter(i=>!i.x);
 const DROP='g/x-dr.webp',RIDE='g/x-bhr.webp',UAV=uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"><rect width="44" height="44" fill="#2b3150"/><circle cx="22" cy="17" r="7.5" fill="#aab2d8"/><path d="M7 41c1-11 8-15 15-15s14 4 15 15z" fill="#aab2d8"/></svg>');
@@ -961,10 +961,10 @@ const SG=[['i/brl.webp',10.5],['i/kri.webp',5.3],['i/zir.webp',3],['i/alm.webp',
 const stormR=()=>{const g=Array.from({length:30},sy),c=SG.map((_,i)=>g.filter(x=>x==i).length);let w=0;const hit=[];c.forEach((n,i)=>{if(n>=10){hit.push(i);w+=SG[i][1]*(n>=14?4:n>=12?2:1)}});const u=R(),l=w&&u<.22?u<.004?100:u<.02?25:u<.07?8:3:1;return{g,hit,w:w*STK,l}};const STK=1;
 /* flight */
 const flR=()=>{let m=1;const ev=[];for(let i=0;i<7;i++){const r=R();if(r<.34){const a=pk([.2,.3,.5,1]);m+=a;ev.push(['+'+String(a).replace('.',','),1])}else if(r<.43){const k=r<.4?2:r<.425?3:5;m*=k;ev.push(['×'+k,1])}else if(r<.68){m/=2;ev.push(['½',0])}else ev.push(['',2])}return{ev,m,ok:R()<FLP}};const FLP=.37;
-/* ---------- pass: 50 levels, 10 points each, 20 points a day at most, new season every month ---------- */
+/* ---------- VIP rewards add up to about 2000 stars; keep the sum in line with g/v1.webp. pass: 50 levels, 10 points each, 20 points a day at most, new season every month ---------- */
 const ssn=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)},LEFT=()=>{const d=new Date();return Math.ceil((new Date(d.getFullYear(),d.getMonth()+1,1)-d)/864e5)};
-const VCS='sno sol mor ily kaf sni lis frk klc flo prn gmr zoo san kon kot'.split(' '),VGF='chr roz don brg mis stb pod rkt tul cnd mug cac mor gng cuk kub klv shp pch dic kks-2 stk kks shp-2 trt mis-2 zir stb-2 wre'.split(' '),FCS={5:'nft',10:'sno',15:'nft',20:'sol',25:'nft',30:'mor',35:'nft',40:'ily',45:'nft',50:'kaf'},FGF='clv flw chr duk bal roz srd don ldn'.split(' ');
-const VR=(()=>{const a=[];let c=0,g=0;for(let i=1;i<=50;i++)a[i]=i%10==0?{i:'x'+i/10,x:1}:i%3==2&&c<VCS.length?{c:VCS[c++]}:{i:VGF[Math.min(g++,VGF.length-1)]};for(const r of a)if(r)r.v=r.c?C[r.c].p:IT[r.i].p;return a})(),FR=Array.from({length:51},(_,i)=>{if(!i)return null;const r=FCS[i]?{c:FCS[i]}:{i:FGF[(i*2+(i/9|0))%FGF.length]};r.v=r.c?C[r.c].p:IT[r.i].p;return r}),VCN=VR.filter(r=>r?.c).length;
+const VCS='sno sol mor ily kaf sni lis frk'.split(' '),VGF='chr duk roz bal chr srd don ldn duk gry brg srd mis mis stb mis pod rkt gry mis rkt tul brg cnd stb mug pod rkt cac tul mug cnd mor gng cac cuk kub'.split(' '),FCS={5:'nft',10:'sno',15:'nft',20:'sol',25:'nft',30:'mor',35:'nft',40:'ily',45:'nft',50:'kaf'},FGF='clv flw chr duk bal roz srd don ldn'.split(' ');
+const VR=(()=>{const a=[];let c=0,g=0;for(let i=1;i<=50;i++)a[i]=i%10==0?{i:'x'+i/10,x:1}:i%6==3&&c<VCS.length?{c:VCS[c++]}:{i:VGF[Math.min(g++,VGF.length-1)]};for(const r of a)if(r)r.v=r.c?C[r.c].p:IT[r.i].p;return a})(),FR=Array.from({length:51},(_,i)=>{if(!i)return null;const r=FCS[i]?{c:FCS[i]}:{i:FGF[(i*2+(i/9|0))%FGF.length]};r.v=r.c?C[r.c].p:IT[r.i].p;return r}),VCN=VR.filter(r=>r?.c).length;
 const PTASK=`Кейси|Відкрити кейси|pod|cases|1 2 3 4 5 6 7
 Ракета|Зіграти в Ракету|rkt|rocket|2 3 4 5 6 7 8
 Апгрейд|Зробити апгрейди|krn|up|1 2 3 4 5 6 7
