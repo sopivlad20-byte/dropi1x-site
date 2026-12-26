@@ -21,8 +21,8 @@
     draw();
   };
   // Сума поповнення: будь-яке ціле число. Остаточно перевіряє сервер.
-  const MIN = 10, MAX = 1e6, okAmt = () => /^\d+$/.test(amt) && +amt >= MIN && +amt <= MAX;
-  const payText = () => okAmt() ? 'Оплатити ' + (how === 'ton' ? +(amt * d.tonPerStar).toFixed(2) + ' TON' : ui.f(+amt) + ' ⭐') : +amt > MAX ? 'Найбільше 1 000 000 ⭐' : 'Найменше 10 ⭐';
+  const MIN = () => how === 'ton' ? 100 : 10, MAX = 1e6, okAmt = () => /^\d+$/.test(amt) && +amt >= MIN() && +amt <= MAX;
+  const payText = () => okAmt() ? 'Оплатити ' + (how === 'ton' ? +(amt * d.tonPerStar).toFixed(2) + ' TON' : ui.f(+amt) + ' ⭐') : +amt > MAX ? 'Найбільше 1 000 000 ⭐' : `Найменше ${MIN()} ⭐`;
   const seg = (l, cur, a) => `<div class="seg">${l.map(([k, n]) => `<button class="${k === cur ? 'on' : ''}" data-a="${a}" data-v="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
   const connect = () => `<button class="btn alt w" style="margin-top:12px" data-a="wcon">${wal ? 'Відключити гаманець' : 'Підключити гаманець'}</button>${wal ? `<p class="mut num" translate="no" style="font-size:14px;text-align:center;margin-top:8px">${esc(short(wal))}</p>` : ''}`;
   const closed = () => '<p style="text-align:center;font-size:17px;margin:20px 0 6px">Поповнення й вивід ще не відкрито.</p>';
@@ -31,11 +31,11 @@
       if (!d.pay) return closed();
       if (!d.topup) return `<p style="text-align:center;font-size:18px;font-weight:700;margin:20px 0 8px">Поповнення ще закрито</p><p class="mut" style="text-align:center">Грайте безкоштовно: щодня даємо до 1 000 зірок</p>${d.freeIn ? `<p class="num" style="text-align:center;margin-top:12px">Наступні зірки: ${new Date(Date.now() + d.freeIn * 1e3).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</p>` : ''}`;
       return seg([['stars', 'Telegram Stars'], ['ton', 'TON Connect']], how, 'whow')
-        + `<label class="mut" for="wamt" style="display:block;margin:14px 0 8px">Скільки зірок поповнити</label><input type="number" id="wamt" min="${MIN}" max="${MAX}" step="1" inputmode="numeric" value="${esc(amt)}">`
-        + `<div class="row" style="margin-top:10px;gap:8px">${[10, 50, 100, 500, 1000].map(n => `<button class="chip num" style="flex:1;padding:0" data-a="wpk" data-v="${n}">${ui.f(n)}</button>`).join('')}</div>`
+        + `<label class="mut" for="wamt" style="display:block;margin:14px 0 8px">Скільки зірок поповнити</label><input type="number" id="wamt" min="${MIN()}" max="${MAX}" step="1" inputmode="numeric" value="${esc(amt)}">`
+        + `<div class="row" style="margin-top:10px;gap:8px">${(how === 'ton' ? [100, 500, 1000, 5000] : [10, 50, 100, 500, 1000]).map(n => `<button class="chip num" style="flex:1;padding:0" data-a="wpk" data-v="${n}">${ui.f(n)}</button>`).join('')}</div>`
         + (how === 'ton' ? connect() : '')
         + `<button class="btn big w" style="margin-top:12px" id="wpb" data-a="wpay" ${busy || !okAmt() ? 'disabled' : ''}>${payText()}</button>`
-        + `<p class="mut" style="font-size:14px;text-align:center;margin-top:12px">${how === 'ton' ? 'Справжня мережа TON, спишуться реальні гроші' : 'Спишуться справжні зірки Telegram'}</p><p class="mut" style="font-size:14px;text-align:center;margin-top:4px">Мінімальне поповнення: 10 ⭐</p>`;
+        + `<p class="mut" style="font-size:14px;text-align:center;margin-top:12px">${how === 'ton' ? 'Справжня мережа TON, спишуться реальні гроші' : 'Спишуться справжні зірки Telegram'}</p><p class="mut" style="font-size:14px;text-align:center;margin-top:4px">Мінімальне поповнення: ${MIN()} ⭐</p>`;
     },
     out() {
       if (!d.pay) return closed();
@@ -77,7 +77,7 @@
     // Перше натискання питає, друге виконує.
     wtop: () => ask ? run(async () => { ask = false; const r = await P.api('admin/topup', { on: !d.topup }); ui.toast(r.topup ? 'Поповнення відкрито для всіх' : 'Поповнення закрито для всіх'); }) : (ask = true, sheet()),
     wtab: v => { ask = false; tab = v; sheet(); if (v === 'out') watch(); },
-    whow: v => { how = v; sheet(); if (v === 'ton') watch(); },
+    whow: v => { how = v; if (+amt < MIN()) amt = String(MIN()); sheet(); if (v === 'ton') watch(); },
     wpk: v => { amt = v; sheet(); },
     // Вікно гри закриваємо: воно лежить у верхньому шарі й перекрило б TON Connect.
     wcon: async () => {

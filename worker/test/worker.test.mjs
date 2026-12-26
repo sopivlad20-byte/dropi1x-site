@@ -120,11 +120,11 @@ test('оплата Stars і TON', async t => {
     assert.equal((await row(x.order_id)).status, 'paid'); assert.equal(await bal(one), want);
   }
   await hook({ message: { from: { id: 1 }, refunded_payment: { telegram_payment_charge_id: 't2' } } }); assert.equal(await bal(one), 10);
-  const [, tt] = await post('/api/payments/ton/create-order', two, { item_id: 'topup_50' });
-  assert.equal(tt.amount, '500000000');
-  txs.splice(0, 9, { ...good, transaction_id: { lt: '2', hash: 'h2' }, in_msg: { ...good.in_msg, value: '500000000', message: tt.order_id } });
+  const [, tt] = await post('/api/payments/ton/create-order', two, { item_id: 'topup_100' });
+  assert.equal(tt.amount, '1000000000');
+  txs.splice(0, 9, { ...good, transaction_id: { lt: '2', hash: 'h2' }, in_msg: { ...good.in_msg, value: '1000000000', message: tt.order_id } });
   assert.equal((await post('/api/payments/ton/verify', two, { order_id: tt.order_id }))[1].status, 'paid');
-  assert.deepEqual([await bal(two), await bal(one)], [50, 10]);
+  assert.deepEqual([await bal(two), await bal(one)], [100, 10]);
 
   tgOk = false;
   assert.equal((await hook({ message: { text: '/paysupport', chat: { id: 1 }, from: { id: 1 } } })).status, 200);

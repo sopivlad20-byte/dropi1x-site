@@ -4,8 +4,8 @@ import { refer } from './social.js';
 import { topupOpen } from './ledger.js';
 import { rawAddress, walletAddress, commentBoc, findPayment } from './ton.js';
 
-// Поповнення на будь-яку цілу суму. 1 зірка = 0.01 TON, найменше 10 зірок, однаково для Stars і TON.
-export const MIN_TOPUP = 10, MAX_TOPUP = 1e6;
+// Поповнення на будь-яку цілу суму. 1 зірка = 0.01 TON, найменше 10 зірок у Stars і 100 через TON.
+export const MIN_TOPUP = 10, MIN_TON = 100, MAX_TOPUP = 1e6;
 const topup = n => ({ title: `Поповнення: ${n} зірок`, about: `${n} зірок на баланс DROPI1X.`, stars: n, nano: String(n * 1e7), credit: n });
 const product = id => {
   if (Object.hasOwn(PRODUCTS, id)) return PRODUCTS[id];
@@ -40,6 +40,7 @@ const getOrder = (db, id) => db.prepare("SELECT *, CAST(strftime('%s',created_at
 
 async function createOrder(db, user, itemId, currency) {
   const p = product(itemId);
+  if (p?.credit && currency === 'TON' && p.credit < MIN_TON) throw fail('ton_min', 400);
   if (!p) throw fail(/^topup_/.test(itemId) ? 'bad_topup' : 'unknown_item', 400);
   if (once(itemId) && await owned(db, user.id, itemId)) throw fail('already_owned', 409);
   const id = 'd1x' + [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');

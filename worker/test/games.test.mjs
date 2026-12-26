@@ -158,9 +158,9 @@ test('поповнення закрито: грають усі, лише на б
   assert.equal((await post('admin/topup', 1, { on: true }))[0], 403);
   assert.deepEqual((await post('admin/topup', 9, { on: true }))[1], { topup: true });
   const o = (await post('wallet', 1))[1]; assert.deepEqual([o.topup, o.play], [true, 6000]);
-  assert.equal((await post('payments/ton/create-order', 1, { item_id: 'topup_10' }))[0], 200);
+  assert.equal((await post('payments/ton/create-order', 1, { item_id: 'topup_100' }))[0], 200);
   await post('admin/topup', 9, { on: false });
-  assert.equal((await post('payments/ton/create-order', 1, { item_id: 'topup_10' }))[1].error, 'payments_closed');
+  assert.equal((await post('payments/ton/create-order', 1, { item_id: 'topup_100' }))[1].error, 'payments_closed');
 });
 
 test('поповнення: будь-яка ціла сума від 10 до 1 000 000, Stars і TON', async t => {
@@ -169,7 +169,8 @@ test('поповнення: будь-яка ціла сума від 10 до 1 0
   const pay = async (p, id) => { const r = await call('/api/payments/' + p, sign({ id: 1, first_name: 'A' }), { item_id: id }); return [r.status, await r.json()]; };
   for (const p of ['stars/create-invoice', 'ton/create-order']) for (const n of [0, 1, 9, -11, '011', '10.5', '1e3', 1000001, 9999999, '11 ', ''])
     assert.equal((await pay(p, 'topup_' + n))[1].error, 'bad_topup', p + n);
-  for (const n of [10, 11, 11000]) { assert.equal((await pay('stars/create-invoice', 'topup_' + n))[0], 200); assert.equal(asked, n); assert.equal((await pay('ton/create-order', 'topup_' + n))[1].amount, String(n * 1e7)); }
+  for (const n of [10, 50, 99]) assert.equal((await pay('ton/create-order', 'topup_' + n))[1].error, 'ton_min');
+  for (const n of [10, 11, 100, 11000]) { assert.equal((await pay('stars/create-invoice', 'topup_' + n))[0], 200); assert.equal(asked, n); if (n >= 100) assert.equal((await pay('ton/create-order', 'topup_' + n))[1].amount, String(n * 1e7)); }
   assert.equal((await pay('stars/create-invoice', 'topup_50000'))[1].error, 'amount_refused');
   await db.prepare("UPDATE orders SET status='paid', tx_hash=id WHERE item_id='topup_11000' AND currency='TON'").run();
   assert.equal((await (await call('/api/wallet', sign({ id: 1, first_name: 'A' }), {})).json()).balance, 11000);
