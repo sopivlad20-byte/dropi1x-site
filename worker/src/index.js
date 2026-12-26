@@ -1,10 +1,11 @@
-// DROPI1X: вхід для всіх; оплата й вивід лише для тестерів. Реальний баланс не йде у ставки й платні кейси.
+// DROPI1X: вхід, гаманець та ігри на одному балансі. Ігри відкриті всім лише з GAMES=live, інакше тільки адміністратору.
 import { verifyInitData } from './telegram.js';
 import { HTML, APP } from './page.js';
 import CLIENT from './payments.client.txt';
 import { ADMIN_HTML, ADMIN_APP } from './admin.js';
 import { balanceOf, wallet, withdraw, buyPass, admin, isAdmin, testerOnly } from './ledger.js';
-import { feed, win } from './social.js';
+import { feed } from './social.js';
+import { play } from './games.js';
 import { PRODUCTS, createInvoice, createTon, verifyTon, orderStatus, webhook, live } from './payments.js';
 
 const DAY = 86400, SITE = 'https://sopivlad20-byte.github.io';
@@ -26,7 +27,7 @@ const PAY = {
   '/api/payments/stars/create-invoice': (env, user, b) => createInvoice(env, user, b),
 '/api/payments/ton/create-order': (env, user, b) => createTon(env, user, b),
   '/api/payments/ton/verify': verifyTon, '/api/payments/status': orderStatus,
-  '/api/wallet': wallet, '/api/withdraw': withdraw, '/api/pass': buyPass, '/api/live': feed, '/api/win': win,
+  '/api/wallet': wallet, '/api/withdraw': withdraw, '/api/pass': buyPass, '/api/live': feed,
 };
 const ADMIN = '/api/admin/';
 
@@ -98,13 +99,14 @@ async function route(req, env, { origin, pathname }) {
   if (pathname === '/api/telegram/webhook') return json(await webhook(req, env, origin));
   const adm = pathname.startsWith(ADMIN) && Object.hasOwn(admin, pathname.slice(ADMIN.length)) && admin[pathname.slice(ADMIN.length)];
   const pay = adm || Object.hasOwn(PAY, pathname) && PAY[pathname];
-  if (!pay && pathname !== '/api/me' && pathname !== '/api/daily') return json({ error: 'not_found' }, 404);
+  const game = pathname.startsWith('/api/play/') && pathname.slice(10);
+  if (!pay && !game && pathname !== '/api/me' && pathname !== '/api/daily') return json({ error: 'not_found' }, 404);
   const { user, error } = await login(req, env);
   if (error) return error;
   if (adm && !isAdmin(env, user)) return json({ error: 'forbidden' }, 403);
-  if (pay) {
+  if (pay || game) {
     const b = await req.json().catch(() => null);
-    return b && typeof b === 'object' ? json(await pay(env, user, b)) : json({ error: 'json' }, 400);
+    return b && typeof b === 'object' ? json(game ? await play(env, user, game, b) : await pay(env, user, b)) : json({ error: 'json' }, 400);
   }
   const now = Math.floor(Date.now() / 1000);
   return pathname === '/api/daily' ? daily(env.DB, user, now) : json(await profile(env.DB, user, now));

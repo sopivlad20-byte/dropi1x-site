@@ -29,9 +29,3 @@ export async function feed(env, user) {
   ]);
   return { online: on.results[0].n, wins: wins.results.map(w => ({ id: w.id, nick: nick(w.user_id), item: w.item })) };
 }
-// Виграш рахує гра в браузері, тому тут лише демо-предмети й не частіше ніж раз на 5 секунд.
-export async function win(env, user, b) {
-  if (!/^[a-z]{3}(-[23])?$/.test(b.item || '')) throw Object.assign(Error('unknown_item'), { status: 400 });
-  await env.DB.prepare('INSERT INTO wins(user_id,item,at) SELECT ?1,?2,?3 WHERE NOT EXISTS(SELECT 1 FROM wins WHERE user_id=?1 AND at>?3-5)').bind(user.id, b.item, now()).run();
-  return { ok: true };
-}

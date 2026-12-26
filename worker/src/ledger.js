@@ -1,16 +1,17 @@
 // Баланс, історія, заявки на вивід і дії адміністратора.
 // Баланс ніде не зберігається окремо: це оплачені поповнення та 3% від поповнень запрошених,
-// мінус невідхилені заявки й покупки з балансу. Повернення платежу саме зменшує баланс і бонус.
+// мінус невідхилені заявки й покупки з балансу, плюс результат ігор (purse.real). Бонусні зірки сюди не входять: вивести їх не можна. Повернення платежу саме зменшує баланс і бонус.
 import { nick, refer, seen } from './social.js';
 import { rawAddress, walletAddress, commentBoc, findPayment } from './ton.js';
 
 const NANO_PER_STAR = 1e7, MAX_OPEN = 3, SIGN_TIME = 600;
 const PASS_PRICE = 500, REF_PERCENT = 3;
 const fail = (error, status) => Object.assign(Error(error), { status });
-const BALANCE = `((SELECT coalesce(sum(CAST(substr(item_id,7) AS INTEGER)),0) FROM orders WHERE user_id=?1 AND status='paid' AND substr(item_id,1,6)='topup_')
+export const BALANCE = `((SELECT coalesce(sum(CAST(substr(item_id,7) AS INTEGER)),0) FROM orders WHERE user_id=?1 AND status='paid' AND substr(item_id,1,6)='topup_')
   + (SELECT coalesce(sum(CAST(substr(o.item_id,7) AS INTEGER)),0)*${REF_PERCENT}/100 FROM referrals r JOIN orders o ON o.user_id=r.user_id WHERE r.referrer_id=?1 AND o.status='paid' AND substr(o.item_id,1,6)='topup_')
   - (SELECT coalesce(sum(stars),0) FROM spends WHERE user_id=?1)
-  - (SELECT coalesce(sum(stars),0) FROM withdrawals WHERE user_id=?1 AND status<>'rejected'))`;
+  - (SELECT coalesce(sum(stars),0) FROM withdrawals WHERE user_id=?1 AND status<>'rejected')
+  + coalesce((SELECT real FROM purse WHERE user_id=?1),0))`;
 export const balanceOf = async (db, user) => (await db.prepare(`SELECT ${BALANCE} AS n`).bind(user).first()).n;
 
 // Вивід навмисно працює лише в тестовій мережі. Для справжніх грошей потрібні ліцензія та окрема перевірка.
@@ -34,16 +35,19 @@ export const testerOnly = user => {};
 export const wallet = async (env, user) => {
   await refer(env.DB, user.id, user.start);
   await seen(env.DB, user);
-  const [ref, pass, top] = await env.DB.batch([
+  const [ref, pass, top, fun, bon] = await env.DB.batch([
     env.DB.prepare(`SELECT count(DISTINCT r.user_id) AS friends, coalesce(sum(CAST(substr(o.item_id,7) AS INTEGER)),0) AS stars
       FROM referrals r LEFT JOIN orders o ON o.user_id=r.user_id AND o.status='paid' AND substr(o.item_id,1,6)='topup_' WHERE r.referrer_id=?`).bind(user.id),
     env.DB.prepare('SELECT 1 FROM spends WHERE user_id=? AND item=?').bind(user.id, passItem()),
     env.DB.prepare("SELECT coalesce(sum(CAST(substr(item_id,7) AS INTEGER)),0) AS n FROM orders WHERE user_id=? AND status='paid' AND substr(item_id,1,6)='topup_'").bind(user.id),
+    env.DB.prepare("SELECT id, game, real+bonus AS bet, payout, at, CASE WHEN game IN ('case','up','merge') THEN state END AS state FROM rounds WHERE user_id=? AND status='done' ORDER BY at DESC, rowid DESC LIMIT 50").bind(user.id),
+    env.DB.prepare('SELECT bonus FROM purse WHERE user_id=?').bind(user.id),
   ]);
     return {
-   id: user.id, nick: nick(user, user.id), pay: true, pass: pass.results.length > 0, topped: top.results[0].n,
+   id: user.id, nick: nick(user.id), pay: true, pass: pass.results.length > 0, topped: top.results[0].n,
     ref: { friends: ref.results[0].friends, stars: ref.results[0].stars, income: ref.results[0].stars * REF_PERCENT / 100 },
-    balance: await balanceOf(env.DB, user.id), history: await history(env.DB, user.id, false),
+    balance: await balanceOf(env.DB, user.id), bonus: bon.results[0]?.bonus || 0, history: await history(env.DB, user.id, false),
+    rounds: fun.results.map(({ state, ...g }) => { const s = JSON.parse(state || '{}'); return { ...g, items: s.items || (s.item ? [s.item] : s.ok ? [s.to] : []) }; }),
     admin: isAdmin(env, user), withdraw: true, tonPerStar: NANO_PER_STAR / 1e9,
   };
 };

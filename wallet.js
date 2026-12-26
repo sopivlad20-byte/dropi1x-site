@@ -1,18 +1,19 @@
 /* DROPI1X: реальний баланс, поповнення, заявки на вивід та історія. Дані веде Worker (D1).
    Вмикається window.DROPI.wallet у config.js; без нього файл нічого не робить.
-   Ігри цим балансом не користуються: вони йдуть на окремих демо-зірках. */
+   Ігри користуються цим самим балансом; результат кожної гри рахує сервер (worker/src/games.js). */
 (() => {
   if (!window.DROPI?.wallet) return;
   const load = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = no; document.head.append(e); });
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`), short = a => a.slice(0, 6) + '…' + a.slice(-6);
   const KIND = { topup: 'Поповнення', purchase: 'Покупка', withdrawal: 'Вивід', pass: 'VIP-пас', referral: 'Реферальний бонус' };
+  const GAME = { case: 'Кейси', up: 'Апгрейд', road: 'Бегемот', rocket: 'Ракета', storm: 'Шторм', flight: 'Рейс', house: 'Особняк', mines: 'Міни', bj: 'Блекджек', plinko: 'Plinko', merge: 'Злиття', arena: 'Арена' };
   const STATE = { paid: 'Виконано', pending: 'Очікує підтвердження', approved: 'Виплачується', rejected: 'Відхилено, зірки повернуто', failed: 'Повернуто' };
   const DONE = { paid: 'Оплату підтверджено', pending: 'Платіж обробляється. Баланс оновиться автоматично', cancelled: 'Оплату скасовано', failed: 'Оплата не пройшла' };
   let ui, P, d = null, items = [], err = '', tab = 'in', how = 'stars', pack = 'topup_10', wal = '', watching, sum = '', to = '', busy = false, isOpen = false;
 
   const draw = () => {
     const w = document.getElementById('wb');
-    if (w) w.textContent = d ? ui.f(d.balance) : '0';
+    if (w) w.textContent = d ? w.textContent : '0';
     if (isOpen && document.getElementById('dlg').open) sheet();
   };
   const refresh = async () => {
@@ -21,7 +22,7 @@
   };
   const seg = (l, cur, a) => `<div class="seg">${l.map(([k, n]) => `<button class="${k === cur ? 'on' : ''}" data-a="${a}" data-v="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
   const connect = () => `<button class="btn alt w" style="margin-top:12px" data-a="wcon">${wal ? 'Відключити гаманець' : 'Підключити гаманець'}</button>${wal ? `<p class="mut num" translate="no" style="font-size:14px;text-align:center;margin-top:8px">${esc(short(wal))}</p>` : ''}`;
-  const closed = () => '<p style="text-align:center;font-size:17px;margin:20px 0 6px">Поповнення й вивід ще не відкрито.</p><p class="mut" style="text-align:center;margin-bottom:12px">Грайте на демо-зірках безкоштовно.</p>';
+  const closed = () => '<p style="text-align:center;font-size:17px;margin:20px 0 6px">Поповнення й вивід ще не відкрито.</p>';
   const VIEW = {
     in() {
       if (!d.pay) return closed();
@@ -30,7 +31,7 @@
         + `<div class="row" style="margin-top:12px;gap:8px">${items.filter(p => p.credit).map(p => `<button class="chip num" style="flex:1;padding:0;${p.id === pack ? 'border-color:#7f8dff;background:#2c3677;color:#fff' : ''}" data-a="wpk" data-v="${p.id}" aria-pressed="${p.id === pack}">${p.credit} ⭐</button>`).join('')}</div>`
         + (how === 'ton' ? connect() : '')
         + `<button class="btn big w" style="margin-top:12px" data-a="wpay" ${busy || !p ? 'disabled' : ''}>Оплатити ${p ? how === 'ton' ? p.ton + ' TON' : p.stars + ' ⭐' : ''}</button>`
-        + `<p class="mut" style="font-size:14px;text-align:center;margin-top:12px">${how === 'ton' ? 'Тестова мережа TON, монети нічого не коштують' : 'Спишуться справжні зірки Telegram'}</p>`;
+        + `<p class="mut" style="font-size:14px;text-align:center;margin-top:12px">${how === 'ton' ? 'Справжня мережа TON, спишуться реальні гроші' : 'Спишуться справжні зірки Telegram'}</p>`;
     },
     out() {
       if (!d.pay) return closed();
@@ -38,17 +39,19 @@
       return `<label class="mut" for="wsum" style="display:block;margin-bottom:8px">Скільки зірок вивести</label><input type="number" id="wsum" min="1" max="${d.balance}" inputmode="numeric" value="${esc(sum)}">
         <p class="num" id="wget" style="margin:8px 0 14px"></p><label class="mut" for="wto" style="display:block;margin-bottom:8px">Адреса гаманця TON</label><input type="text" id="wto" translate="no" autocomplete="off" spellcheck="false" style="font-size:15px" value="${esc(to || wal)}">
         ${connect()}<button class="btn big w" style="margin-top:12px" data-a="wreq" ${busy ? 'disabled' : ''}>Створити заявку</button>
-        <p class="mut" style="font-size:14px;text-align:center;margin-top:12px">Зірки спишуться одразу. Заявку перевіряє адміністратор, виплата йде в тестовій мережі.</p>`;
+        <p class="mut" style="font-size:14px;text-align:center;margin-top:12px">Зірки спишуться одразу. Заявку перевіряє адміністратор, виплата приходить у TON.</p>`;
     },
     log() {
-      return d.history.map(h => `<div class="pl num" style="gap:10px"><span style="flex:1;min-width:0"><b>${KIND[h.kind]}</b><br><span class="mut" style="font-size:14px">${STATE[h.status]} · ${new Date(h.created_at.replace(' ', 'T') + 'Z').toLocaleDateString()}</span></span><b>${h.stars ? (h.stars > 0 ? '+' : '') + h.stars + ' ⭐' : esc(h.amount) + ' ⭐'}</b></div>`).join('') || '<p class="mut" style="text-align:center;padding:20px 0">Операцій ще немає</p>';
+      return d.history.map(h => `<div class="pl num" style="gap:10px"><span style="flex:1;min-width:0"><b>${KIND[h.kind]}</b><br><span class="mut" style="font-size:14px">${STATE[h.status]} · ${new Date(h.created_at.replace(' ', 'T') + 'Z').toLocaleDateString()}</span></span><b>${h.stars ? (h.stars > 0 ? '+' : '') + h.stars + ' ⭐' : esc(h.amount) + ' ⭐'}</b></div>`).join('') 
+        + (d.rounds.length ? '<h3 style="margin:18px 0 8px">Ігри</h3>' + d.rounds.map(g => { const w = g.items.length ? '🎁' : g.payout ? '+' + ui.f(g.payout) + ' ⭐' : '0 ⭐'; return `<div class="pl num" style="gap:10px"><span style="flex:1;min-width:0"><b>${GAME[g.game]}</b><br><span class="mut" style="font-size:14px">${g.bet ? 'Ставка ' + ui.f(g.bet) + ' ⭐ · ' : ''}${new Date(g.at * 1e3).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span></span><b style="color:${g.payout > g.bet || g.items.length ? 'var(--ok)' : 'var(--mut)'}">${w}</b></div>`; }).join('') : '')
+        || '<p class="mut" style="text-align:center;padding:20px 0">Операцій ще немає</p>';
     },
   };
   const got = () => { const e = document.getElementById('wget'), n = Math.floor(+sum); if (e) e.textContent = n > 0 ? 'Отримаєте ' + +(n * d.tonPerStar).toFixed(2) + ' TON' : ''; };
   const sheet = () => {
     isOpen = true;
     if (!d) return ui.sheet('Гаманець', `<p class="mut">${err || 'Завантаження…'}</p>`);
-    ui.sheet('Гаманець', `<p class="num" style="font:800 34px var(--h);text-align:center;margin:0 0 16px">${ui.f(d.balance)} ⭐</p>${seg([['in', 'Поповнити'], ['out', 'Вивести'], ['log', 'Історія']], tab, 'wtab')}<div style="margin-top:16px">${VIEW[tab]()}</div><p class="mut" style="font-size:14px;text-align:center;margin-top:14px">Ваш нік у LIVE: <b translate="no">${esc(d.nick)}</b></p>${d.admin ? '<button class="btn alt w" style="margin-top:16px" data-a="wadm">Адмін-панель</button>' : ''}`);
+    ui.sheet('Гаманець', `<p class="num" style="font:800 34px var(--h);text-align:center;margin:0 0 16px">${ui.f(d.balance + d.bonus)} ⭐</p>${d.bonus ? `<p class="mut num" style="text-align:center;margin:-10px 0 16px;font-size:14px">Вивести можна ${ui.f(d.balance)} ⭐<br>Бонусні зірки: ними можна грати, вивести не можна</p>` : ''}${seg([['in', 'Поповнити'], ['out', 'Вивести'], ['log', 'Історія']], tab, 'wtab')}<div style="margin-top:16px">${VIEW[tab]()}</div><p class="mut" style="font-size:14px;text-align:center;margin-top:14px">Ваш нік у LIVE: <b translate="no">${esc(d.nick)}</b></p>${d.admin ? '<button class="btn alt w" style="margin-top:16px" data-a="wadm">Адмін-панель</button>' : ''}`);
     got();
   };
   const watch = () => watching ??= P.wallet(a => { wal = a; draw(); }).then(a => { wal = a; draw(); }).catch(e => { console.error(e); watching = null; ui.toast('TON Connect не завантажився'); });
@@ -93,9 +96,10 @@
 
   window.DropiWallet = {
     actions, link, data: () => d,
-    win: item => { if (d) P.api('win', { item }).then(live, console.warn); },
+    win() {}, // виграші у LIVE тепер записує сервер
     pass: () => run(async () => { if (!d) return ui.toast('Відкрийте гру через Telegram'); d = await P.api('pass'); ui.close(); ui.toast('VIP-пас активовано'); }),
-    open() { sheet(); if (d) refresh(); },
+    play: (op, b) => { if (!P) throw Object.assign(Error('offline'), { text: 'Немає звʼязку з сервером.' }); return P.api('play/' + op, b); },
+    open(t) { if (t) tab = t; sheet(); if (d) refresh(); },
     async init(x) {
       ui = x;
       document.getElementById('dlg').addEventListener('close', () => { isOpen = false; });

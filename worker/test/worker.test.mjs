@@ -2,28 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { Miniflare, Response } from 'miniflare';
+import { Response } from 'miniflare';
 import { Address, beginCell } from '@ton/core';
+import { sign, make, TOKEN } from './helpers.mjs';
 import { rawAddress, walletAddress, commentBoc } from '../src/ton.js';
 
-const TOKEN = 'test-token-not-real', D = new URL('../', import.meta.url);
-const sign = (user, date = Math.floor(Date.now() / 1000), token = TOKEN) => {
-  const p = { auth_date: String(date), query_id: 'q', signature: 's', user: JSON.stringify(user) };
-  const key = crypto.createHmac('sha256', 'WebAppData').update(token).digest();
-  const hash = crypto.createHmac('sha256', key).update(Object.keys(p).sort().map(k => `${k}=${p[k]}`).join('\n')).digest('hex');
-  return new URLSearchParams({ ...p, hash }).toString();
-};
-const make = async (bindings, outboundService) => {
-  const mf = new Miniflare({
-    modules: ['index.js', 'telegram.js', 'page.js', 'payments.js', 'ton.js', 'ledger.js', 'admin.js', 'social.js', 'payments.client.txt'].map(f => ({ type: f.endsWith('.txt') ? 'Text' : 'ESModule', path: '/src/' + f, contents: fs.readFileSync(new URL('src/' + f, D), 'utf8') })),
-    modulesRoot: '/src', compatibilityDate: '2026-01-01', d1Databases: ['DB'], bindings, ...(outboundService && { outboundService }),
-  });
-  const db = await mf.getD1Database('DB');
-  for (const f of ['0001_init.sql', '0002_demo_items.sql', '0003_orders.sql', '0004_one_paid.sql', '0005_withdrawals.sql', '0006_social.sql'])
-    for (const s of fs.readFileSync(new URL('migrations/' + f, D), 'utf8').split(/;\n/)) if (s.trim()) await db.prepare(s).run();
-  return { mf, db, call: (path, init, body) => mf.dispatchFetch('http://x' + path, { method: 'POST', headers: init ? { Authorization: 'tma ' + init } : {}, body: body && JSON.stringify(body) }) };
-};
-
+const D = new URL('../', import.meta.url);
 test('авторизація і подарунок дня', async t => {
   const { mf, db, call } = await make({ BOT_TOKEN: TOKEN, ALLOWED_TG_IDS: '1, 2' });
   t.after(() => mf.dispose());
@@ -151,7 +135,7 @@ test('оплата Stars і TON', async t => {
   assert.equal(evil.headers.get('Access-Control-Allow-Origin'), null);
   const js = await (await mf.dispatchFetch('http://x/payments.js')).text();
   new Function(js);
-  assert.equal(fs.readFileSync(new URL('schema.sql', D), 'utf8'), ['0003_orders.sql', '0004_one_paid.sql', '0005_withdrawals.sql', '0006_social.sql'].map(f => fs.readFileSync(new URL('migrations/' + f, D), 'utf8')).join(''));
+  assert.equal(fs.readFileSync(new URL('schema.sql', D), 'utf8'), ['0003_orders.sql', '0004_one_paid.sql', '0005_withdrawals.sql', '0006_social.sql', '0007_games.sql'].map(f => fs.readFileSync(new URL('migrations/' + f, D), 'utf8')).join(''));
 });
 
 test('без PAYMENTS=live нічого не йде в Telegram', async t => {
@@ -245,9 +229,9 @@ test('реферали 3%, Пас з балансу, LIVE, онлайн', async 
   assert.ok(r.every(x => x[0] === 200 && x[1].pass)); w = (await post('wallet', 1))[1];
   assert.deepEqual([w.balance, w.pass], [101, true]);
   assert.equal((await post('withdraw', 1, { stars: 102, address: '0:' + 'a'.repeat(64) }))[1].error, 'low_balance');
-  // LIVE: частота обмежена, ніки англійські, ID та імена не видно
-  await post('win', 1, { item: 'krn' }); await post('win', 1, { item: 'rkt' }); await post('win', 6, { item: 'mis-2' });
-  assert.equal((await post('win', 6, { item: '<b>' }))[0], 400);
+  // LIVE: виграші пише лише сервер, ніки англійські, ID та імена не видно
+  assert.equal((await post('win', 1, { item: 'krn' }))[0], 404);
+  for (const [u, i] of [[1, 'krn'], [6, 'mis-2']]) await db.prepare('INSERT INTO wins(user_id,item,at) VALUES(?,?,?)').bind(u, i, Math.floor(Date.now() / 1000)).run();
   const l = (await post('live', 6))[1];
   assert.deepEqual([l.online, l.wins.map(x => x.item)], [2, ['mis-2', 'krn']]);
   assert.ok(l.wins.every(x => /^[A-Z][a-z]+[A-Z][a-z]+\d\d$/.test(x.nick) && Object.keys(x).join() === 'id,nick,item'));

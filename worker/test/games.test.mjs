@@ -1,0 +1,143 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { sign, make, TOKEN } from './helpers.mjs';
+import { text } from '../catalog.mjs';
+import * as G from '../src/games.js';
+import { PRICE, CASES } from '../src/catalog.js';
+
+const env = { BOT_TOKEN: TOKEN, ADMIN_TG_IDS: '9', PAYMENTS: 'live', TON_NETWORK: 'testnet', GAMES: 'live' };
+const setup = async (t, extra = {}) => {
+  const x = await make({ ...env, ...extra }); t.after(() => x.mf.dispose());
+  const post = async (op, id = 1, b = {}) => { const r = await x.call('/api/' + (['wallet', 'withdraw'].includes(op) ? op : 'play/' + op), sign({ id, first_name: 'П' + id }), b); return [r.status, await r.json()]; };
+  let n = 0; const fund = (u, stars) => x.db.prepare("INSERT INTO orders(id,user_id,item_id,amount,currency,status,tx_hash) VALUES(?1,?2,?3,'1','XTR','paid',?1)").bind('t' + ++n, u, 'topup_' + stars).run();
+  // Незалежна перевірка: каса мусить дорівнювати сумі всіх раундів і продажів.
+  const audit = async u => {
+    const p = await x.db.prepare('SELECT real+bonus AS n FROM purse WHERE user_id=?').bind(u).first();
+    const r = await x.db.prepare('SELECT coalesce(sum(payout-real-bonus),0) AS n FROM rounds WHERE user_id=?').bind(u).first();
+    const s = await x.db.prepare("SELECT coalesce(sum(price),0) AS n FROM gifts WHERE user_id=? AND gone LIKE 's%' AND length(gone)=25").bind(u).first();
+    assert.equal(p.n, r.n + s.n, 'каса розійшлася з історією');
+  };
+  return { ...x, post, fund, audit };
+};
+
+test('каталог сервера збігається з index.html', () => assert.equal(fs.readFileSync(new URL('../src/catalog.js', import.meta.url), 'utf8'), text));
+
+test('ігри закриті без GAMES=live, адміністратор грає', async t => {
+  const { post, fund } = await setup(t, { GAMES: '' }); await fund(1, 100); await fund(9, 100);
+  for (const op of ['state', 'plinko', 'sell', 'rocket_start']) assert.deepEqual(await post(op, 1, { bet: 10, mode: 0 }), [403, { ok: false, error: 'games_closed' }]);
+  assert.equal((await post('plinko', 9, { bet: 10, mode: 0 }))[0], 200);
+  assert.equal((await post('toString', 9))[0], 404);
+});
+
+test('ставка списується з головного балансу; погані ставки не проходять', async t => {
+  const { post, fund, audit, db } = await setup(t); await fund(1, 100);
+  for (const bet of [0, -10, 9, 10.5, '10', null, NaN, 1e9]) assert.equal((await post('plinko', 1, { bet, mode: 0 }))[1].error, 'bad_bet');
+  assert.equal((await post('plinko', 1, { bet: 101, mode: 0 }))[1].error, 'low_balance');
+  assert.equal((await post('plinko', 2, { bet: 10, mode: 0 }))[1].error, 'low_balance');
+  assert.equal((await post('plinko', 1, { bet: 10, mode: 7 }))[0], 400);
+  const [, r] = await post('plinko', 1, { bet: 40, mode: 1 });
+  assert.equal(r.total, 100 - 40 + r.payout); assert.equal(r.path.reduce((a, b) => a + b), r.k);
+  assert.equal((await post('wallet'))[1].balance, r.total);
+  await audit(1);
+  assert.equal((await db.prepare('SELECT count(*) n FROM rounds').first()).n, 1);
+});
+
+test('сто одночасних ставок не витрачають більше, ніж є', async t => {
+  const { post, fund, audit, db } = await setup(t); await fund(1, 100);
+  const rs = await Promise.all(Array.from({ length: 40 }, () => post('mines_start', 1, { bet: 10, n: 3 })));
+  assert.equal(rs.filter(r => r[0] === 200).length, 1); assert.ok(rs.every(r => r[0] === 200 || r[1].error === 'round_open'));
+  await Promise.all(Array.from({ length: 60 }, () => post('storm', 1, { bet: 30 })));
+  const p = await db.prepare('SELECT real,bonus FROM purse').first(); assert.ok(p.real >= -100 && p.bonus >= 0);
+  assert.ok((await post('state'))[1].total >= 0); await audit(1);
+});
+
+test('міни: бомби не видно до кінця, клітинку не відкрити двічі, виграш один раз', async t => {
+  const { post, fund, db, audit } = await setup(t); await fund(1, 100);
+  const [, s] = await post('mines_start', 1, { bet: 50, n: 3 }); assert.equal(s.total, 50); assert.ok(!JSON.stringify(s).includes('"m"'));
+  assert.equal((await post('mines_out'))[1].error, 'no_move');
+  const st = JSON.parse((await db.prepare('SELECT state FROM rounds').first()).state), good = [...Array(25).keys()].filter(i => !st.m.includes(i));
+  const two = await Promise.all([1, 2, 3].map(() => post('mines_open', 1, { i: good[0] }))); assert.equal(two.filter(r => r[0] === 200).length, 1);
+  const o = two.find(r => r[0] === 200)[1]; assert.deepEqual([o.dead, o.m], [false, undefined]);
+  assert.deepEqual((await post('state'))[1].rounds.mines, { bet: 50, n: 3, o: [good[0]] });
+  for (const i of [good[0], 25, -1, 1.5, '3']) assert.equal((await post('mines_open', 1, { i }))[1].error, 'bad_cell');
+  await post('mines_open', 1, { i: good[1] });
+  const out = await Promise.all([1, 2, 3, 4].map(() => post('mines_out'))), win = Math.floor(50 * G.minesX(2, 3));
+  assert.equal(out.filter(r => r[0] === 200).length, 1); assert.equal((await post('state'))[1].total, 50 + win); await audit(1);
+  await post('mines_start', 1, { bet: 50, n: 3 }); const b = JSON.parse((await db.prepare("SELECT state FROM rounds WHERE status='open'").first()).state);
+  const dead = (await post('mines_open', 1, { i: b.m[0] }))[1]; assert.deepEqual([dead.dead, dead.done, dead.payout, dead.m], [true, true, 0, b.m]);
+  assert.equal((await post('mines_out'))[1].error, 'no_round'); await audit(1);
+});
+
+test('особняк і бегемот', async t => {
+  const { post, fund, db, audit } = await setup(t); await fund(1, 1000);
+  const st = async () => JSON.parse((await db.prepare("SELECT state FROM rounds WHERE status='open'").first()).state);
+  await post('house_start', 1, { bet: 100 }); let g = (await st()).g; assert.deepEqual((await post('state'))[1].rounds.house, { bet: 100, r: [] });
+  for (let i = 0; i < 6; i++) { const [, r] = await post('house_open', 1, { d: (g[i] + 1) % 3 }); assert.deepEqual([r.dead, r.done], [false, i === 5]); if (i === 5) assert.equal(r.payout, Math.floor(100 * G.houseX(6))); }
+  await post('house_start', 1, { bet: 100 }); g = (await st()).g; assert.equal((await post('house_open', 1, { d: g[0] }))[1].dead, true); await audit(1);
+  let wins = 0;
+  for (let i = 0; i < 25; i++) { assert.equal((await post('road_start', 1, { bet: 10, d: 0 }))[0], 200); const r = (await post('road_go'))[1]; if (r.ok) { wins++; assert.equal((await post('road_out'))[1].payout, Math.floor(10 * G.roadX(1, 0))); } else assert.equal((await post('road_out'))[0], 409); }
+  assert.ok(wins > 10); await audit(1);
+});
+
+test('блекджек: карту дилера сховано, подвоєння списує рівно ставку', async t => {
+  const { post, fund, db, audit } = await setup(t); await fund(1, 5000);
+  let dbl = 0;
+  for (let i = 0; i < 60; i++) {
+    const before = (await post('state'))[1].total, [, a] = await post('bj_start', 1, { bet: 20 });
+    if (a.done) { assert.equal(a.total, before - 20 + a.payout); continue; }
+    assert.equal(a.d.length, 1); assert.ok(!('k' in a));
+    if (i % 3 === 0) { const rs = await Promise.all([1, 2].map(() => post('bj_move', 1, { a: 'double' }))), r = rs.find(x => x[0] === 200)[1]; assert.equal(rs.filter(x => x[0] === 200).length, 1); assert.equal(r.total, before - 40 + r.payout); assert.equal(r.p.length, 3); dbl++; }
+    else { let r = a; while (!r.done) r = (await post('bj_move', 1, { a: G.bjTest.pts(r.p) < 15 ? 'hit' : 'stand' }))[1]; assert.equal(r.total, before - 20 + r.payout); assert.ok(G.bjTest.pts(r.p) > 21 || G.bjTest.pts(r.d) >= 17 || r.p.length === 2); }
+  }
+  assert.ok(dbl > 5); await audit(1);
+  await fund(2, 20); let r; do { await db.prepare("DELETE FROM rounds WHERE user_id=2").run(); await db.prepare('UPDATE purse SET real=0 WHERE user_id=2').run(); r = (await post('bj_start', 2, { bet: 20 }))[1]; } while (r.done);
+  assert.equal((await post('bj_move', 2, { a: 'double' }))[1].error, 'low_balance'); assert.equal((await post('bj_move', 2, { a: 'stand' }))[0], 200);
+});
+
+test('ракета: точка вибуху секретна, після вибуху не забрати, завищений ікс не працює', async t => {
+  const { post, fund, db, audit } = await setup(t); await fund(1, 1000);
+  const set = (cr, ago, auto = 0) => db.prepare("UPDATE rounds SET state=? WHERE status='open'").bind(JSON.stringify({ cr, auto, t0: Date.now() - ago })).run();
+  const [, s] = await post('rocket_start', 1, { bet: 100 }); assert.ok(!JSON.stringify(s).includes('cr')); assert.ok(!('cr' in (await post('state'))[1].rounds.rocket));
+  await set(50, 6000); // близько ×2,18
+  const out = await Promise.all([1, 2, 3].map(() => post('rocket_out', 1, { m: 400 }))), ok = out.filter(r => r[0] === 200); assert.equal(ok.length, 1);
+  assert.ok(ok[0][1].m >= 2.18 && ok[0][1].m < 2.5, String(ok[0][1].m)); assert.equal(ok[0][1].cr, 50);
+  await post('rocket_start', 1, { bet: 100 }); await set(1.5, 9000); assert.deepEqual((r => [r.m, r.payout])((await post('rocket_out', 1, { m: 1.2 }))[1]), [0, 0]);
+  await post('rocket_start', 1, { bet: 100, auto: 2 }); await set(3, 60000, 2); assert.equal((await post('rocket_watch'))[1].payout, 200);
+  await post('rocket_start', 1, { bet: 100, auto: 5 }); await set(3, 60000, 5); assert.equal((await post('rocket_watch'))[1].payout, 0);
+  await post('rocket_start', 1, { bet: 100 }); await set(1.2, 900); const t0 = Date.now(), w = (await post('rocket_watch'))[1]; assert.ok(Date.now() - t0 > 300 && w.done && w.payout === 0); await audit(1);
+});
+
+test('кейси, продаж, апгрейд, злиття', async t => {
+  const { post, fund, db, audit } = await setup(t); await fund(1, 1000);
+  assert.equal((await post('case', 1, { c: 'toString', n: 1 }))[0], 400); assert.equal((await post('case', 1, { c: 'sol', n: 6 }))[0], 400);
+  const [, a] = await post('case', 1, { c: 'sol', n: 5 }); assert.deepEqual([a.total, a.gifts.length, a.items.length], [700, 5, 5]); assert.ok(a.gifts.every(g => g[2] === 0 && CASES.sol.it.includes(g[1])));
+  const all = a.gifts.map(g => g[0]), worth = a.items.reduce((x, i) => x + PRICE[i], 0);
+  assert.equal((await post('sell', 2, { ids: all }))[1].error, 'no_gift'); assert.equal((await post('sell', 1, { ids: [all[0], all[0]] }))[1].error, 'bad_gifts');
+  const sold = await Promise.all([1, 2, 3].map(() => post('sell', 1, { ids: all }))); assert.equal(sold.filter(r => r[0] === 200).length, 1); assert.equal((await post('state'))[1].total, 700 + worth); await audit(1);
+  const add = async (item, u = 1, bonus = 0) => (await db.prepare("INSERT INTO gifts(user_id,item,price,bonus,src,at) VALUES(?,?,?,?,'t',0) RETURNING id").bind(u, item, PRICE[item], bonus).first()).id;
+  let g = await add('kub'); assert.equal((await post('upgrade', 1, { gift: g, to: 'clv' }))[0], 400); assert.equal((await post('upgrade', 1, { gift: g, to: 'x1' }))[0], 400);
+  const up = await Promise.all([1, 2].map(() => post('upgrade', 1, { gift: g, to: 'mdl' }))); assert.equal(up.filter(r => r[0] === 200).length, 1);
+  const u = up.find(r => r[0] === 200)[1]; assert.equal(u.ok, u.roll < u.p); assert.equal(u.gifts.length, u.ok ? 1 : 0);
+  const bet = (await post('upgrade', 1, { bet: 100, to: 'mdl' }))[1]; assert.ok(Math.abs(bet.p - 100 / 390 * .84) < 1e-9); await audit(1);
+  const m = [await add('kub'), await add('mdl', 1, 1)]; assert.equal((await post('merge', 1, { gifts: [m[0]] }))[0], 400);
+  const mg = (await post('merge', 1, { gifts: m }))[1], fresh = mg.gifts.at(-1); assert.deepEqual([fresh[1], fresh[2]], [mg.item, 1]);
+});
+
+test('безкоштовне: раз на добу, грати можна, вивести не можна', async t => {
+  const { post, db, audit, fund } = await setup(t);
+  const d = await Promise.all([1, 2, 3, 4].map(() => post('case', 1, { c: 'day' }))); assert.equal(d.filter(r => r[0] === 200).length, 1); assert.equal((await post('case', 1, { c: 'nft' }))[1].error, 'too_early');
+  await db.prepare("INSERT INTO gifts(user_id,item,price,bonus,src,at) VALUES(1,'kub',120,1,'t',0)").run();
+  const ids = (await post('state'))[1].gifts.map(g => g[0]), s = (await post('sell', 1, { ids }))[1]; assert.ok(s.bonus >= 121); assert.equal(s.real, 0);
+  const address = '0:' + 'a'.repeat(64); assert.equal((await post('withdraw', 1, { stars: 1, address }))[1].error, 'low_balance'); // справжнього балансу немає
+  for (let i = 0; i < 6; i++) await post('plinko', 1, { bet: 10, mode: 0 }); assert.equal((await post('state'))[1].real, 0); await audit(1);
+  await fund(1, 50); const b = (await post('state'))[1]; assert.equal(b.real, 50); const r = (await post('plinko', 1, { bet: 20, mode: 0 }))[1]; assert.deepEqual([r.real, r.bonus], [30 + r.payout, b.bonus]); // спершу справжні
+  await db.prepare("INSERT INTO referrals(user_id,referrer_id) VALUES(77,1)").run(); const f = await Promise.all([1, 2].map(() => post('case', 1, { c: 'nft' }))); assert.equal(f.filter(x => x[0] === 200).length, 1);
+});
+
+test('арена, рейс, шторм, історія у гаманці', async t => {
+  const { post, fund, audit } = await setup(t); await fund(1, 5000);
+  assert.equal((await post('arena', 1, { bet: 50 }))[1].error, 'no_lobby'); let { lobby } = (await post('arena_lobby'))[1];
+  for (let i = 0; i < 15; i++) { const [, r] = await post('arena', 1, { bet: 100 }), bank = lobby.reduce((a, x) => a + x.b, 100); assert.equal(r.bank, bank); assert.equal(r.payout, r.win === lobby.length ? Math.floor(bank * .9) : 0); lobby = r.next; await post('flight', 1, { bet: 10 }); await post('storm', 1, { bet: 5 }); }
+  await audit(1); const w = (await post('wallet'))[1]; assert.equal(w.rounds.length, 45); assert.deepEqual(Object.keys(w.rounds[0]).sort(), ['at', 'bet', 'game', 'id', 'items', 'payout']);
+});
