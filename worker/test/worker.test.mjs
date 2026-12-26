@@ -135,7 +135,7 @@ test('оплата Stars і TON', async t => {
   assert.equal(evil.headers.get('Access-Control-Allow-Origin'), null);
   const js = await (await mf.dispatchFetch('http://x/payments.js')).text();
   new Function(js);
-  assert.equal(fs.readFileSync(new URL('schema.sql', D), 'utf8'), ['0003_orders.sql', '0004_one_paid.sql', '0005_withdrawals.sql', '0006_social.sql', '0007_games.sql', '0008_topup_switch.sql', '0009_pass.sql'].map(f => fs.readFileSync(new URL('migrations/' + f, D), 'utf8')).join(''));
+  assert.equal(fs.readFileSync(new URL('schema.sql', D), 'utf8'), ['0003_orders.sql', '0004_one_paid.sql', '0005_withdrawals.sql', '0006_social.sql', '0007_games.sql', '0008_topup_switch.sql', '0009_pass.sql', '0010_fair.sql'].map(f => fs.readFileSync(new URL('migrations/' + f, D), 'utf8')).join(''));
 });
 
 test('без PAYMENTS=live нічого не йде в Telegram', async t => {

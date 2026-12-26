@@ -150,8 +150,8 @@ export async function webhook(req, env, origin) {
       .catch(e => console.error(JSON.stringify({ event: 'reply', error: e.message })));
      } else if (/^\/(paysupport|support|terms)\b/.test(m?.text || '')) {
     await bot(env, 'sendMessage', { chat_id: m.chat.id, text: m.text.startsWith('/terms')
-      ? 'DROPI1X: умови продажу ще не опубліковано.'
-      : 'DROPI1X: з питань оплати зверніться до підтримки бота.' })
+      ? 'DROPI1X, 18+. Соглашение, правила и политика конфиденциальности: откройте игру, внизу страницы нажмите «Документы».'
+      : 'DROPI1X. Поддержка, вопросы по оплате и выводу: @dropi1xsupport_bot' })
       .catch(e => console.error(JSON.stringify({ event: 'reply', error: e.message }))); // інакше Telegram повторюватиме запит
   }
   return { ok: true };

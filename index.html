@@ -24,7 +24,10 @@ h1,h2,h3,p{margin:0}h2{font:700 20px/1.2 var(--h);margin:26px 0 14px}h3{font:700
 .chip{min-height:44px;padding:0 15px;border-radius:99px;background:var(--p2);border:1px solid var(--ln);font-weight:600;font-size:15px;color:#cdd2ee}.chip.on{background:linear-gradient(100deg,var(--g1),var(--g2));color:#fff;border-color:#9a97ff}
 .snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}.snow i{position:absolute;top:-8px;width:4px;height:4px;border-radius:9px;background:#fff;opacity:.4;animation:sn linear infinite}@keyframes sn{to{transform:translate(24px,105vh)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.snow{display:none}}
-</style></head><body>
+</style><style>/*FOOTER, FAIR PLAY*/#ft:empty{display:none}#ft{margin-top:34px;border-top:1px solid var(--ln);padding-top:22px}.sup{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;background:var(--p1);border-radius:16px;padding:16px 18px;margin-bottom:12px}.sup b{font-size:17px}.sup .chv,.fgm .chv{display:block;transform:rotate(-45deg);flex:none}.ftb{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--mut);font-size:14px}.ftb img{height:20px;width:auto}.a18{display:inline-block;border:1px solid #6a5bb8;background:#262150;color:#d9ceff;border-radius:9px;padding:4px 9px;font-weight:700;font-size:14px}.a18t{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;font-weight:600;margin:0 0 14px;color:#e4dcff}.lgi{display:flex;align-items:center;gap:12px}.lgi svg{width:26px;height:26px;flex:none;color:#a78bff}
+.inf h1{font:800 26px/1.15 var(--h);margin:16px 0 8px;display:flex;align-items:center;gap:12px}.inf h1 svg{width:38px;height:38px;flex:none;color:#a78bff}.inf h2{margin:26px 0 12px}.inf .big{margin-top:14px}.fcd{background:var(--p1);border-radius:18px;padding:18px;margin-top:12px;display:flex;gap:16px;align-items:center}.fcd svg{width:58px;height:58px;flex:none;color:#8f7bff}.fcd b{font:700 17px var(--h)}.fcd p{color:#c9cee6;margin-top:6px}.frm{background:#0c0e17;border:1px solid var(--ln);border-radius:14px;padding:15px 16px;font:600 15px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--mut)}.frm b:nth-of-type(1){color:#5fe0a8}.frm b:nth-of-type(2){color:#fff}.frm b:nth-of-type(3){color:#ffd04a}.frm b:nth-of-type(4){color:#b9a2ff}
+.fgm{width:100%;display:flex;align-items:center;gap:13px;padding:11px 14px;text-align:left;background:var(--p1)}.fgm+.fgm{border-top:1px solid var(--ln)}.fgm>img{width:46px;height:46px;border-radius:12px;object-fit:cover;flex:none}.fgm span{flex:1;min-width:0}.fgl{border-radius:18px;overflow:hidden}.fgg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;margin-bottom:8px}.fgg button{text-align:center;font-size:14px;color:var(--mut);opacity:.55;min-height:44px}.fgg button.on{opacity:1;color:#fff;font-weight:700}.fgg img{width:62px;height:62px;border-radius:15px;object-fit:cover;display:block;margin:0 auto 6px;border:2px solid transparent}.fgg .on img{border-color:#8f7bff}.ffl{display:block;margin-top:14px}.ffl>span{display:block;color:var(--mut);font-size:14px;margin-bottom:6px}.ffl input,.ffl select{width:100%;height:52px;background:#0c0e17;border:1px solid var(--ln);border-radius:14px;padding:0 14px;font:600 15px Onest,sans-serif;color:var(--ink)}.ffl code,.fh{display:block;background:#0c0e17;border:1px solid var(--ln);border-radius:14px;padding:12px 14px;font:500 13px/1.5 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;color:#d5daf2;text-align:left;width:100%}
+.fot{border:1.5px dashed #4a5280;border-radius:16px;padding:22px 16px;text-align:center;margin-top:16px;color:#c9cee6}.fot b{font:700 18px var(--h);color:#fff}.fot.ok{border:1.5px solid #2f8f66;background:#12261f}.fot.no{border:1.5px solid #b0455a;background:#2a151c}.fmn{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;max-width:210px;margin:12px auto 0}.fmn i{aspect-ratio:1;border-radius:7px;background:#262b45}.fmn i.x{background:#e0455f}.inf details{background:var(--p1);border-radius:16px;margin-bottom:10px}.inf summary{list-style:none;cursor:pointer;padding:17px 18px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:12px}.inf summary::-webkit-details-marker{display:none}.inf summary .chv{flex:none;display:block;transition:transform .2s}.inf details[open] .chv{transform:rotate(-135deg)}.inf details p{padding:0 18px 17px;color:#c9cee6}</style></head><body>
 <div class="snow" id="snow"></div>
 <div class="app">
 <style>
@@ -124,7 +127,7 @@ nav{border-radius:20px;background:#151825f2;border-color:var(--ln);padding:5px;b
 .lane .car{width:62px;left:15px;z-index:1}.lane .hit{top:206px}.lane .wt{width:62px;left:15px;top:-64px}@keyframes car{to{transform:translateY(690px)}}
 .gate{top:188px;left:8px;right:auto;width:76px;height:47px;background:url(g/x-bar.webp) center/contain no-repeat}.gate::before,.gate::after,.gate i{display:none}.gate.new{animation:gdrop .4s cubic-bezier(.3,1.5,.5,1) backwards}@keyframes gdrop{from{transform:translateY(-60px);opacity:0}}
 #hero{width:98px;top:253px;margin-left:-6px;filter:drop-shadow(0 5px 3px #1d174055)}</style><style>/*ROCKET*/.sky{height:452px;background:#04041a}.sky::before,.sky .cl{display:none}.rkb{position:absolute;z-index:3;top:8px;left:8px;right:8px;display:flex;align-items:center;gap:4px}.rkb>button{width:44px;height:44px;flex:none;display:grid;place-items:center;color:#fff}.rkb #hist{flex:1;gap:6px;-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}#hist .chip{min-height:0;height:30px;line-height:27px!important;padding:0 11px;border-radius:99px;background:#1b1742;border:1.5px solid #2c2660!important;font-size:14px;font-weight:700;color:#fff}#hist .chip[style*="#bda6ff"]{background:#24154f;border-color:#43258c!important;color:#b07aff!important}
-#rng{position:absolute;z-index:2;width:98px;height:98px;left:50%;top:66px;margin-left:-49px;transition:opacity .25s}#rng circle{fill:none;stroke:#272150;stroke-width:4}#rng #rga{stroke:#8a4dff}.sky .mult{top:84px;font-size:54px;text-shadow:0 0 24px currentColor}#shp{width:186px;left:44px;bottom:122px;z-index:1;filter:drop-shadow(0 6px 14px #0008)}#rb{position:relative;z-index:4;margin:-76px 0 16px!important;background:linear-gradient(100deg,#6257f5,#7f38ee);box-shadow:0 8px 26px #0009}</style><style>/*LEGAL*/.lgm{border-radius:16px;overflow:hidden;background:var(--p1);margin-bottom:14px}.lgm button{width:100%;min-height:54px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;font-weight:600;text-align:left}.lgm button+button{border-top:1px solid var(--ln)}.lgm .chv{display:block;transform:rotate(-45deg)}.lgt{margin:0 -16px 16px;padding:0 16px 14px;border-bottom:1px solid var(--ln)}.lgn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.lgn button{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 10px;border-radius:14px;background:var(--p1);text-align:left;font-size:14px;line-height:1.25;color:#cdd2ee}.lgx b{flex:none;width:26px;height:26px;border-radius:9px;background:#2a2050;color:#b48aff;display:grid;place-items:center;font:700 13px Onest,sans-serif}.lgs{background:var(--p1);border-radius:18px;padding:16px;margin-bottom:10px;scroll-margin-top:12px}.lgs h3{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:17px}.lgs p{color:#c9cee6;font-weight:400;line-height:1.5;margin-top:9px}.lgs i{font-style:normal;font-weight:700;color:#a78bff;margin-right:8px}.lgs a{color:#b48aff}.lgx mark{background:#ffd04a;color:#241800;border-radius:6px;padding:1px 7px;font-weight:600}</style><main id="m"></main></div>
+#rng{position:absolute;z-index:2;width:98px;height:98px;left:50%;top:66px;margin-left:-49px;transition:opacity .25s}#rng circle{fill:none;stroke:#272150;stroke-width:4}#rng #rga{stroke:#8a4dff}.sky .mult{top:84px;font-size:54px;text-shadow:0 0 24px currentColor}#shp{width:186px;left:44px;bottom:122px;z-index:1;filter:drop-shadow(0 6px 14px #0008)}#rb{position:relative;z-index:4;margin:-76px 0 16px!important;background:linear-gradient(100deg,#6257f5,#7f38ee);box-shadow:0 8px 26px #0009}</style><style>/*LEGAL*/.lgm{border-radius:16px;overflow:hidden;background:var(--p1);margin-bottom:14px}.lgm button{width:100%;min-height:54px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;font-weight:600;text-align:left}.lgm button+button{border-top:1px solid var(--ln)}.lgm .chv{display:block;transform:rotate(-45deg)}.lgt{margin:0 -16px 16px;padding:0 16px 14px;border-bottom:1px solid var(--ln)}.lgn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.lgn button{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 10px;border-radius:14px;background:var(--p1);text-align:left;font-size:14px;line-height:1.25;color:#cdd2ee}.lgx b{flex:none;width:26px;height:26px;border-radius:9px;background:#2a2050;color:#b48aff;display:grid;place-items:center;font:700 13px Onest,sans-serif}.lgs{background:var(--p1);border-radius:18px;padding:16px;margin-bottom:10px;scroll-margin-top:12px}.lgs h3{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:17px}.lgs p{color:#c9cee6;font-weight:400;line-height:1.5;margin-top:9px}.lgs i{font-style:normal;font-weight:700;color:#a78bff;margin-right:8px}.lgs a{color:#b48aff}.lgx mark{background:#ffd04a;color:#241800;border-radius:6px;padding:1px 7px;font-weight:600}</style><main id="m"></main><footer id="ft"></footer></div>
 <nav id="nav"></nav><dialog id="dlg"><div id="db"></div></dialog><div id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="pay.js"></script>
@@ -602,6 +605,15 @@ VIP-клуб|VIP-клуб|VIP club|VIP-клуб|VIP-клуб
 Telegram не приймає таку суму за один раз. Спробуйте меншу або TON.|Telegram не принимает такую сумму за один раз. Попробуйте меньше или TON.|Telegram does not accept this amount in one payment. Try less, or use TON.|Telegram мұндай соманы бірден қабылдамайды. Азырақ немесе TON таңдаңыз.|Telegram не прымае такую суму за адзін раз. Паспрабуйце менш або TON.
 Мінімальний вивід|Минимальный вывод|Minimum withdrawal|Ең аз шығару|Мінімальны вывад
 Найменша сума виводу 1 000 зірок|Минимальная сумма вывода 1 000 звёзд|The minimum withdrawal is 1,000 stars|Ең аз шығару сомасы 1 000 жұлдыз|Мінімальная сума вываду 1 000 зорак
+Гра лише для дорослих, суворо 18+|Игра только для взрослых, строго 18+|Adults only, strictly 18+|Тек ересектерге, қатаң түрде 18+|Гульня толькі для дарослых, строга 18+
+Підтримка|Поддержка|Support|Қолдау|Падтрымка
+Питання про гру, поповнення й вивід|Вопросы об игре, пополнении и выводе|Questions about the game, top-ups and withdrawals|Ойын, толтыру және шығару туралы сұрақтар|Пытанні пра гульню, папаўненне і вывад
+Конфіденційність|Конфиденциальность|Privacy|Құпиялылық|Прыватнасць
+Чесна гра|Честная игра|Fair play|Адал ойын|Сумленная гульня
+Документи|Документы|Documents|Құжаттар|Дакументы
+Скопійовано|Скопировано|Copied|Көшірілді|Скапіравана
+Сиди змінено|Сиды изменены|Seeds changed|Сидтер өзгертілді|Сіды зменены
+Сид: до 64 латинських літер, цифр, _ або -|Сид: до 64 латинских букв, цифр, _ или -|Seed: up to 64 Latin letters, digits, _ or -|Сид: 64 латын әрпі, сан, _ немесе -|Сід: да 64 лацінскіх літар, лічбаў, _ або -
 Бонусні зірки: ними можна грати, вивести не можна|Бонусные звёзды: ими можно играть, вывести нельзя|Bonus stars: you can play with them but not withdraw them|Бонус жұлдыздар: ойнауға болады, шығаруға болмайды|Бонусныя зоркі: імі можна гуляць, вывесці нельга
 Гри скоро відкриємо|Игры скоро откроем|Games are opening soon|Ойындар жақында ашылады|Гульні хутка адкрыем
 Досить|Хватит|Stand|Жетеді|Хопіць
@@ -1041,7 +1053,7 @@ sgo:async()=>{if(busy)return;const b=bet('Шторм');if(!b)return;busy=1;$('#g
 fgo:async()=>{if(busy)return;const b=bet('Рейс');if(!b)return;busy=1;go('flight',1);$('#gb').disabled=true;const r=flR(),F=$('#flt'),p=$('#pln');let m=1;F.classList.add('go');for(let i=0;i<7;i++){const[t,k]=r.ev[i],y=[34,56,44,26,50,38,46][i];if(k<2){const e=document.createElement('span');e.textContent=t;e.className=k?'':'bad';e.style.top=y+4+'%';F.append(e);e.animate([{left:'110%'},{left:'42%'}],{duration:T(720),fill:'forwards'});setTimeout(()=>{e.remove();beep(k?700+i*60:180,.12)},T(720))}p.style.top=y+'%';p.style.transform=`rotate(${k==0?9:-5}deg)`;await wait(720);if(t){if(t[0]=='+')m+=+t.slice(1).replace(',','.');else if(t=='½')m/=2;else m*=+t.slice(1);if($('#fm'))$('#fm').textContent=X2(m)}}if(r.ok)F.classList.add('land');p.style.top=r.ok?'62%':'92%';p.style.transform=r.ok?'none':'rotate(38deg)';await wait(1000);F.classList.remove('go');busy=0;end('Рейс',b,r.ok?b*r.m:0,1);if(!r.ok)toast('Літак не дотягнув до смуги');const g=$('#gb');if(g)g.disabled=false},
 stk:()=>{const n=stkv();sheet('Стейкінг',`<p>Зірки приносять 2,5 % на добу. Забрати їх можна будь-коли.</p><p class="num" style="font:800 30px var(--h);text-align:center;margin:18px 0">${f(n)} ${s}</p><div class="g2"><button class="btn big w" data-a="stin">Покласти 1 000</button><button class="btn big alt w" data-a="stout" ${n>=1?'':'disabled'}>Забрати</button></div>`)},stin:()=>{if(S.bal<1000)return toast('Не вистачає зірок');S.stk={n:stkv()+1000,t:Date.now()};S.bal-=1000;hud();A.stk()},stout:()=>{S.bal+=Math.floor(stkv());S.stk={n:0,t:0};hud();A.close()},
 vip:()=>sheet('VIP-клуб',LVL.map(([n,v,c])=>`<div class="pl num"><i style="background:${c}"></i><b>${n}</b><b style="color:${S.spent>=v?'var(--ok)':'var(--mut)'}">${S.spent>=v?'Відкрито':f(v)+' '+s}</b></div>`).join('')),srt:()=>{sr=!sr;go('cases',1)},
-ptb:v=>{ptb=v;$('#pst').innerHTML=pst()},look:()=>sheet('Оформлення',lookv()),lkb:v=>{S.bn=v;lkd()},lka:v=>{S.avt=v;lkd()},lkf:v=>{S.fr2=v;lkd()},lks:()=>{lkd();shut()},set:()=>sheet('Налаштування',`<p class="mut" style="margin-bottom:8px">Мова</p><div style="display:grid;gap:8px" translate="no">${LG.map(([k,n])=>`<button class="pl" style="margin:0;min-height:52px;${S.lang==k?'border-color:#8f7bff;background:#34356a':''}" data-a="lng" data-v="${k}"><span style="flex:1;text-align:left;font-weight:700">${n}</span>${S.lang==k?'<b style="color:var(--ok)">✓</b>':''}</button>`).join('')}</div><div class="row sp" style="margin:18px 0"><b>Звук</b><button class="chip ${S.snd?'on':''}" data-a="ssn">${S.snd?'Увімкнено':'Вимкнено'}</button></div>${WAL?'':'<button class="btn big alt w" data-a="rst">Почати спочатку</button>'}${S.pid?`<p class="mut num" style="text-align:center;margin-top:14px">ID гравця: ${S.pid}</p>`:''}`),ssn:()=>{S.snd^=1;save();A.set()},lng:v=>{S.lang=v;save();location.reload()},rst:()=>sheet('Почати спочатку?',`<p class="mut">Баланс, подарунки й альбом буде скинуто.</p><button class="btn big red w" style="margin-top:16px" data-a="rsk">Скинути все</button>`),rsk:()=>{const l=S.lang;try{localStorage.dropi1x=JSON.stringify({lang:l,pid:S.pid,adj:S.adj,paid:S.paid})}catch{}location.reload()},
+ptb:v=>{ptb=v;$('#pst').innerHTML=pst()},look:()=>sheet('Оформлення',lookv()),lkb:v=>{S.bn=v;lkd()},lka:v=>{S.avt=v;lkd()},lkf:v=>{S.fr2=v;lkd()},lks:()=>{lkd();shut()},set:()=>sheet('Налаштування',`<p class="mut" style="margin-bottom:8px">Мова</p><div style="display:grid;gap:8px" translate="no">${LG.map(([k,n])=>`<button class="pl" style="margin:0;min-height:52px;${S.lang==k?'border-color:#8f7bff;background:#34356a':''}" data-a="lng" data-v="${k}"><span style="flex:1;text-align:left;font-weight:700">${n}</span>${S.lang==k?'<b style="color:var(--ok)">✓</b>':''}</button>`).join('')}</div><div class="row sp" style="margin:18px 0"><b>Звук</b><button class="chip ${S.snd?'on':''}" data-a="ssn">${S.snd?'Увімкнено':'Вимкнено'}</button></div>${WAL?stl():'<button class="btn big alt w" data-a="rst">Почати спочатку</button>'}${S.pid?`<p class="mut num" style="text-align:center;margin-top:14px">ID гравця: ${S.pid}</p>`:''}`),ssn:()=>{S.snd^=1;save();A.set()},lng:v=>{S.lang=v;save();location.reload()},rst:()=>sheet('Почати спочатку?',`<p class="mut">Баланс, подарунки й альбом буде скинуто.</p><button class="btn big red w" style="margin-top:16px" data-a="rsk">Скинути все</button>`),rsk:()=>{const l=S.lang;try{localStorage.dropi1x=JSON.stringify({lang:l,pid:S.pid,adj:S.adj,paid:S.paid})}catch{}location.reload()},
 reff:()=>go('ref'),bcs:()=>{shut();cur='san';cnt=1;go('case')},fnd:()=>{find=find==null?'':null;go('cases',1);$('#q')?.focus()}});
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a]?.(b.dataset.v)});document.addEventListener('input',e=>{if(e.target.id=='ups'){upS=Math.max(0,Math.floor(+e.target.value)||0);const p=chance();$('#arc').setAttribute('stroke-dasharray',p+' 100');$('#arc').setAttribute('transform',`rotate(${90-p*1.8} 150 150)`);$('#upc').textContent=p.toFixed(1).replace('.',',')+' %';$('#upgo').disabled=!p;$('#upgo').textContent=p?'Покращити':'Оберіть ставку і ціль'}if(e.target.id=='bt')lb=Math.max(1,Math.floor(+e.target.value)||1);if(e.target.id=='q'){find=e.target.value;$('#cl').innerHTML=clist()}if(e.target.id=='ta'){ta=+e.target.value||0;tb()}});
@@ -1055,7 +1067,7 @@ $('#bst').innerHTML=s;$('#av').src=avs();$('#snow').innerHTML=Array.from({length
 /* ---------- один баланс: усі ігри рахує сервер, тут лише показ ---------- */
 let tot=0,sbon=0,sgid=[],slv=[],net=0;
 const setS=r=>{if(r.total==null)return;tot=r.total;sbon=r.bonus;slv=r.gifts},fix=()=>{if(!WAL||pb||busy)return;S.bal=tot;S.inv=slv.filter(g=>IT[g[1]]).map(g=>g[1]);sgid=slv.filter(g=>IT[g[1]]).map(g=>g[0]);hud()};
-const srv=async(op,b={},quiet)=>{try{const r=await WAL.play(op,b);setS(r);return r}catch(e){if(!quiet)toast(e.text||'Немає звʼязку з сервером');fix();return null}};
+const srv=async(op,b={},quiet)=>{try{const r=await WAL.play(op,b);setS(r);if(!op.startsWith('fair'))FD=null;return r}catch(e){if(!quiet)toast(e.text||'Немає звʼязку з сервером');fix();return null}};
 const svSell=async ids=>{const own=S.inv.map((i,k)=>[i,sgid[k]]),take=[];for(const i of ids){const k=own.findLastIndex(o=>o&&o[0]==i);if(k>=0){take.push(own[k][1]);own[k]=null}}if(!take.length)return;const v=ids.reduce((a,i)=>a+IT[i].p,0);upA=null;mg=[];if(await srv('sell',{ids:take})){beep(1200,.12);toast('+'+f(v)+' зірок на баланс')}fix();if(!busy&&!$('#dlg').open)go(V,1)};
 /* ракета: сервер знає точку вибуху, ми дізнаємося її лише коли вона настала */
 const svFly=async()=>{rk.ld=1;const b=rk.go;rk.go=0;const t=performance.now(),r=await srv('rocket_start',{bet:b,auto:rk.auto});rk.ld=0;rk.st='fly';rk.t=performance.now();if(r){pstat(b,'Ракета');rk.bet=b;rk.cr=1e9;rk.t-=Math.min(150,(rk.t-t)/2);fix();svWatch()}rdraw()};
@@ -1063,6 +1075,169 @@ const svWatch=async()=>{const b=rk.bet;for(let n=0;rk.bet==b&&rk.cr==1e9;){const
 const svEnd=r=>{if(rk.cr!=1e9)return;rk.cr=r.cr;if(r.payout){rk.out=r.m;got(r.payout,'Ракета '+xx(r.m));fix();yay();toast('+'+f(r.payout)+' зірок')}else rk.m=r.cr;rdraw()};
 const svOut=async()=>{if(rk.ask)return;rk.ask=1;const r=await srv('rocket_out',{m:rk.m});rk.ask=0;if(r?.done)svEnd(r)};
 const pstat=(b,g)=>{S.bal+=b;pay(b,g)};
+/* ---------- правила, документи, підтримка й чесна гра. Тексти сторінок поки лише російською ---------- */
+const SHD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.500 2.800v5.400c0 4.600-3 8-7.500 9.800-4.500-1.800-7.500-5.200-7.500-9.800V5.800z"/><path d="M8.600 12.200l2.400 2.400 4.500-4.800"/></svg>',HDS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 14v-2a7.500 7.500 0 0 1 15 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.800"/><rect x="17" y="13" width="4" height="6" rx="1.800"/><path d="M19 19c0 1.700-2 2.500-5 2.500"/></svg>',LCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.500" y="10.500" width="15" height="10" rx="2.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3M12 14.500v2"/></svg>',KEY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="4.500"/><path d="M11.300 11.300l8.200 8.200M16.500 16.500l2.300-2.300M14 14l1.800-1.800"/></svg>',DOCD='26.12.2026',SUPB='dropi1xsupport_bot';
+const DOC={rules:['Правила',`Главное
+Игра строго 18+. Играйте только на то, что готовы потерять.
+Итог каждой ставки случайный и считается на сервере. Его можно проверить на странице «Честная игра».
+В среднем игры возвращают игрокам от 82 до 90 % ставок. Остальное получает проект, поэтому на длинном отрезке игрок чаще в минусе.
+Ставки
+Ставка списывается сразу и не возвращается.
+Если связь прервалась, игру можно продолжить при следующем входе. Ракета летит дальше и без вас.
+Самый большой выигрыш за одну игру 50 000 звёзд. Это не касается кейсов, апгрейда, слияния и арены.
+Кейсы
+Шанс каждого подарка виден, если нажать на него в кейсе.
+Подарок дня можно открыть раз в 24 часа.
+Апгрейд
+Чем дороже желаемый подарок, тем меньше шанс. Шанс видно до старта. При неудаче ставка или подарок сгорает.
+Слияние
+Из 2–5 подарков получается один из двух показанных. Шансы видно до старта.
+Ракета
+Множитель растёт до взрыва. Кто не забрал выигрыш до взрыва, теряет ставку. Точка взрыва выбрана до старта.
+Мины
+Расположение мин выбрано до первого хода. Мина сжигает ставку, выигрыш можно забрать после любой удачной клетки.
+Бегемот
+Каждый шаг увеличивает множитель. Чем выше сложность, тем больше риск на каждом шаге.
+Особняк
+На каждом из шести этажей три двери, за одной призрак.
+Plinko
+Шар падает через десять рядов. Множитель ячейки умножается на ставку.
+Блэкджек
+Дилер берёт карты до 17. Победа даёт 2 ставки, блэкджек 2,2. При равных очках побеждает дилер.
+Шторм
+Выигрыш дают 10 и больше одинаковых кристаллов. Молния может умножить его до ×100.
+Рейс
+Самолёт собирает множители. Выигрыш платится, только если он долетел до полосы.
+Арена
+Соперники на арене боты. Шанс равен доле вашей ставки в банке. Победитель получает 90 % банка.
+Что запрещено
+Боты, вторые аккаунты, взлом и чужие платёжные данные. За это можем закрыть доступ и отклонить вывод.`],agr:['Пользовательское соглашение',`Общие положения
+Это соглашение между владельцем игры DROPI1X и вами. Оно действует, когда вы открываете бота @Dropi1x_bot или игру.
+Если вы не согласны с условиями, не пользуйтесь игрой.
+DROPI1X не принадлежит Telegram и не связан с ним.
+Кому можно играть
+Игра строго 18+. Если в вашей стране возраст выше, действует он.
+Не играйте там, где такие игры запрещены законом. Проверить это должны вы сами.
+Мы можем попросить подтвердить возраст и до ответа приостановить вывод.
+Аккаунт
+Вход идёт через Telegram, пароль не нужен. Один человек может иметь один аккаунт.
+Вы отвечаете за всё, что делают с вашего аккаунта. Не передавайте его другим.
+Баланс
+На балансе звёзды, которые вы пополнили и выиграли. Из него делаются ставки и запрашивается вывод.
+Бонусные звёзды даются бесплатно. Ими можно играть, но вывести их и выигрыш с них нельзя.
+В ставке сначала тратятся пополненные звёзды, потом бонусные. Выигрыш делится в той же доле.
+Когда пополнение закрыто, играть можно только на бонусные звёзды.
+Игры и подарки
+Итог игр случайный. Выигрыш не гарантирован, ставку можно потерять полностью.
+Подарки в игре это картинки внутри DROPI1X. Это не NFT и не подарки Telegram, перевести их в Telegram нельзя.
+Подарок можно продать за звёзды внутри игры. Подарки из бесплатных кейсов и наград бонусные.
+Пополнение
+Пополнить можно через Telegram Stars или TON, от 10 до 1 000 000 звёзд за раз. Сумму вы видите до оплаты.
+Перевод в сети TON отменить нельзя. Проверяйте сумму перед подписью.
+Вывод
+Вывести можно от 1 000 звёзд на кошелёк TON. Сумму в TON вы видите до отправки заявки.
+Каждую заявку вручную проверяет администратор. Срок зависит от проверки и сети TON.
+Звёзды списываются сразу. Если заявку отклонят, они вернутся на баланс.
+Одновременно можно иметь не больше трёх открытых заявок.
+Если вы указали чужой или неверный адрес, вернуть перевод мы не сможем.
+Возврат денег
+Если вы дважды оплатили звёздами разовый товар, второй платёж вернётся автоматически.
+По другим случаям напишите в поддержку @dropi1xsupport_bot. Укажите дату и сумму платежа.
+VIP-пасс и друзья
+VIP-пасс стоит 500 звёзд и действует 30 дней с покупки. Награды нужно забрать до конца этого срока.
+За пополнения приглашённых друзей вы получаете 3 %. Приглашать самого себя с других аккаунтов нельзя.
+Нарушения
+Запрещены накрутка, взлом, боты, вторые аккаунты и чужие платёжные данные.
+При нарушении мы можем остановить вывод на время проверки или закрыть доступ. Причину сообщим по запросу.
+Играйте спокойно
+Не играйте на деньги, которые нужны для жизни, и не пытайтесь отыграться.
+Если игра мешает жизни, сделайте перерыв. Напишите в поддержку, и мы закроем вам доступ.
+Изменения и споры
+О новой версии мы сообщим в игре. Дата версии указана вверху.
+Спорные вопросы сначала пишите в поддержку. Ваши права по закону вашей страны сохраняются.`],priv:['Политика конфиденциальности',`Кто отвечает за данные
+За данные отвечает владелец игры DROPI1X.
+По вопросам о данных пишите сюда: @dropi1xsupport_bot.
+Что мы сохраняем
+Из Telegram: ваш ID и имя.
+Время первого и последнего входа, забранные подарки дня.
+Кто вас пригласил и кого пригласили вы.
+Платежи: товар, сумма, валюта, дата, статус и номер операции.
+Для вывода: адрес кошелька TON, сумма и решение по заявке.
+История игр: игра, ставка, итог, дата и сиды для проверки.
+Подарки, уровни пасса и выигрыши для ленты LIVE.
+Чего мы не сохраняем
+Номер телефона, переписку и фото из Telegram.
+Данные банковских карт, секретные фразы и ключи кошельков. Мы никогда их не просим.
+Что остаётся на устройстве
+Статистика, язык и оформление хранятся в памяти браузера на вашем устройстве.
+Они пропадут, если очистить данные приложения. Баланс, подарки и история игр останутся на сервере.
+Зачем нужны данные
+Чтобы узнать вас при входе, вести баланс, проверить платёж и выполнить вывод.
+Чтобы посчитать бонус за друзей и остановить мошенничество.
+Мы не продаём данные и не показываем по ним рекламу.
+Кто ещё получает данные
+Telegram: вход, оплата звёздами и сообщения в поддержку.
+Cloudflare: там работают наш сервер и база данных.
+Сеть TON и ваш кошелёк: переводы. Адрес и сумма в блокчейне видны всем, удалить их нельзя.
+TON Center: проверка переводов.
+Google Fonts и jsDelivr: загрузка шрифтов и кнопки кошелька. Они видят ваш IP-адрес.
+Государственные органы: только если этого требует закон.
+Что видят другие игроки
+Только придуманный ник и выигранный подарок в ленте LIVE. Имя и ID не показываем.
+Сколько храним
+Данные аккаунта храним, пока вы пользуетесь игрой, или до вашей просьбы об удалении.
+Записи о платежах храним столько, сколько требует закон.
+Ваши права
+Вы можете попросить копию своих данных, исправить их или удалить.
+Напишите в поддержку из своего аккаунта Telegram, чтобы мы узнали вас.
+Дети
+Игра строго 18+. Если мы узнаем, что играет ребёнок, закроем доступ и удалим данные.
+Изменения
+О новой версии мы сообщим в игре. Дата версии указана вверху.`]};
+const dtx=x=>esc(x).replace(/@(Dropi1x_bot|dropi1xsupport_bot)/g,'<a href="https://t.me/$1" data-a="tgl" data-v="$1">@$1</a>'),dvw=k=>{const[h,t]=DOC[k],T=[];for(const l of t.split('\n'))/[.:]$/.test(l)?T.at(-1)[1].push(l):T.push([l,[]]);return`${back(k=='agr'?'docs':'games')}<div class="inf lgx" translate="no"><h1>${h}</h1><p class="mut" style="margin-bottom:16px">Версия от ${DOCD}</p>${T.map(([h,p],i)=>`<div class="lgs"><h3><b>${i+1}</b>${h}</h3>${p.map(x=>`<p>${dtx(x)}</p>`).join('')}</div>`).join('')}</div>`};
+for(const k in DOC)M[k]=()=>dvw(k);
+const lnk=(v,n,i='')=>`<button data-a="go" data-v="${v}"><span class="lgi">${i}${n}</span><i class="chv"></i></button>`;
+M.docs=()=>`${back()}<div class="inf" translate="no"><h1>Документы</h1><p class="mut" style="margin-bottom:16px">Версия от ${DOCD}</p><div class="lgm">${lnk('agr','Пользовательское соглашение')}${lnk('priv','Политика конфиденциальности')}${lnk('rules','Правила')}${lnk('fair','Честная игра')}</div></div>`;
+const ftr=()=>`<p class="a18t"><span class="a18">18+</span>Гра лише для дорослих, суворо 18+</p><button class="sup" data-a="tgl" data-v="${SUPB}"><span><b>Підтримка</b><br><span class="mut" style="font-size:14px">Питання про гру, поповнення й вивід</span></span><i class="chv"></i></button><div class="lgm">${lnk('rules','Правила')}${lnk('priv','Конфіденційність')}${lnk('fair','Чесна гра')}${lnk('docs','Документи')}</div><div class="ftb"><img src="logo.png" alt="DROPI1X"><span translate="no"><span class="a18">18+</span> &nbsp;© 2026 Dropi1x</span></div>`,stl=()=>`<div class="lgm">${lnk('fair','Чесна гра',SHD)}<button data-a="tgl" data-v="${SUPB}"><span class="lgi">${HDS}Підтримка</span><i class="chv"></i></button>${lnk('rules','Правила')}${lnk('priv','Конфіденційність')}${lnk('docs','Документи')}</div><p class="a18t" style="margin-top:16px"><span class="a18">18+</span>Гра лише для дорослих, суворо 18+</p>`;
+/* Перевірка йде у браузері гравця тим самим файлом fair.js, що рахує ігри на сервері. */
+let FD=null,FE='',FG='up',FM=0,FO='',FV={};
+const FGN={up:['Апгрейд','up'],case:['Кейсы','cs'],mines:['Мины','mines'],plinko:['Plinko','plinko'],road:['Бегемот','road'],house:['Особняк','house'],rocket:['Ракета','rocket'],bj:['Блэкджек','bj'],merge:['Слияние','merge'],flight:['Рейс','flight'],arena:['Арена','arena'],storm:['Шторм','storm']},fdt=t=>new Date(t*1e3).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),pc2=x=>(x*100).toFixed(2).replace('.',',')+' %',dc=x=>String(x).replace('.',',');
+const loadF=async()=>{const r=await srv('fair',{},1);r?FD=r:FE='Нет связи с сервером. Откройте игру через Telegram.';if(V=='fair'){if($('#fvs'))frd();go('fair',1)}};
+/* Підсумок словами. man: ручна перевірка, де параметрів ставки може не бути. */
+const fsay=(g,p,r,man)=>({
+up:()=>`Выпало <b>${pc2(r.roll)}</b>${p.p?`<br>Для победы нужно меньше ${pc2(p.p)}: ${r.ok?'победа':'проигрыш'}`:''}`,
+merge:()=>`Выпало <b>${pc2(r.roll)}</b>${man?'<br>Если число меньше шанса дорогого подарка, выпадает он':`<br>Шанс дорогого подарка ${pc2(p.p)}: выпал ${esc(IT[r.item].n)}`}`,
+arena:()=>`Точка на поле: <b>${pc2(r.roll)}</b> банка${man?'<br>Сначала идут доли соперников по порядку, последняя ваша':`<br>${r.win==p.l.length?'Попала в вашу долю':'Попала в долю соперника '+(r.win+1)}`}`,
+case:()=>`Выпало: <b>${r.items.map(i=>esc(IT[i].n)).join(', ')}</b>`,
+plinko:()=>`Путь шара: ${r.path.map(x=>x?'П':'Л').join(' ')}<br>Множитель <b>×${dc(r.x)}</b>`,
+storm:()=>r.w?`Множитель <b>×${dc(+(r.w*r.l).toFixed(2))}</b>${r.l>1?`, из них молния ×${r.l}`:''}`:'<b>Нет 10 одинаковых кристаллов</b>',
+flight:()=>`Множитель в полёте <b>×${dc(+r.m.toFixed(2))}</b><br>Самолёт ${r.ok?'долетел':'не долетел'}`,
+mines:()=>`Мины стоят в этих клетках:<div class="fmn">${[...Array(25)].map((_,i)=>`<i class="${r.m.includes(i)?'x':''}"></i>`).join('')}</div>`,
+house:()=>`Призрак за дверью, снизу вверх:<br><b>${r.g.map(x=>x+1).join(' · ')}</b>`,
+road:()=>{const k=r.go.indexOf(false);return`<b>${k<0?'Свободны все 12 полос':k?`Свободно полос: ${k}`:'Закрыта первая полоса'}</b>`},
+bj:()=>`Первые карты колоды: <b>${r.k.slice(-8).reverse().join(' ')}</b><br>Две первые ваши, две следующие дилера`,
+rocket:()=>`Взрыв на <b>×${r.cr.toFixed(2).replace('.',',')}</b>`})[g]();
+const srt=x=>Array.isArray(x)?x.map(srt):x&&typeof x=='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,srt(x[k])])):x,fsm=(a,b)=>JSON.stringify(srt(a))==JSON.stringify(srt(JSON.parse(JSON.stringify(b))));
+const fld=(l,v,x='')=>`<div class="ffl"><span>${l}</span><button class="fh" data-a="fcp" data-v="${esc(String(v))}">${esc(String(v))}</button>${x}</div>`;
+const fpar=()=>FG=='case'?`<label class="ffl"><span>Кейс</span><select id="fvc">${Object.values(C).filter(c=>c.p).map(c=>`<option value="${c.id}" ${FV.c==c.id?'selected':''}>${esc(tr(c.n))}</option>`).join('')}</select></label><label class="ffl"><span>Сколько кейсов открыто</span><select id="fvn">${[1,2,3,4,5].map(n=>`<option ${FV.n==n?'selected':''}>${n}</option>`).join('')}</select></label>`:FG=='mines'?`<label class="ffl"><span>Сколько мин</span><select id="fvn">${[3,5,10,15].map(n=>`<option ${FV.n==n?'selected':''}>${n}</option>`).join('')}</select></label>`:FG=='plinko'?`<label class="ffl"><span>Риск</span><select id="fvn">${['Низкий','Средний','Высокий'].map((n,i)=>`<option value="${i}" ${FV.n==i?'selected':''}>${n}</option>`).join('')}</select></label>`:FG=='road'?`<label class="ffl"><span>Сложность</span><select id="fvn">${DF.map((d,i)=>`<option value="${i}" ${FV.n==i?'selected':''}>${esc(tr(d[0]))}</option>`).join('')}</select></label>`:FG=='up'?`<label class="ffl"><span>Шанс, % (необязательно)</span><input id="fvn" inputmode="decimal" value="${esc(FV.n||'')}" placeholder="Например, 42"></label>`:'';
+const TERM=[['Что такое сид сервера?','Случайная строка, которую создаёт наш сервер. От неё зависит итог. Пока сид действует, мы показываем только его хеш. Сам сид откроется, когда вы его смените.'],['Что такое хеш?','Отпечаток строки по алгоритму SHA-256. По хешу нельзя узнать сид, но любой другой сид даст другой хеш. Поэтому подмену сразу видно.'],['Что такое сид клиента?','Ваша часть расчёта. Её можно поменять на любую строку из латинских букв и цифр. Мы не знаем заранее, что вы выберете.'],['Что такое номер ставки?','Счётчик ставок для текущего сида, начинается с 0. Из-за него у каждой ставки свой итог. Номер может пропуститься, если ставка не прошла, например не хватило звёзд.'],['Что такое хеш следующего сида?','Отпечаток сида, который начнёт работать после смены. Он выбран заранее, до того как вы введёте новый сид клиента.'],['Как рассчитывается итог?','Считаем HMAC-SHA256: ключ это сид сервера, текст это «сид клиента:номер ставки:блок», блоки идут с 0. Каждые 8 байт дают одно число от 0 до 1. Игра берёт эти числа по порядку. Полный расчёт открыт в файле fair.js на нашем сайте.'],['Почему сид нельзя сменить во время игры?','Вы увидели бы, где стоят мины или какие карты в колоде. Сначала закончите начатую игру.'],['Как проверяется Рейс?','Первые числа задают семь событий в полёте: множитель, буря или пустой участок. Последнее решает, долетит ли самолёт.'],['Как проверяется Арена?','Соперники и их ставки видны до вашей ставки. Одно число выбирает точку в общем банке. В чью долю она попала, тот и победил.'],['Как проверяется Шторм?','Тридцать чисел задают кристаллы, ещё одно задаёт молнию.'],['Как проверяется Ракета?','Одно число задаёт точку взрыва. Она известна серверу до старта и не зависит от того, когда вы заберёте выигрыш.'],['Какие подарки сюда не входят?','Подарок дня и кейс за друга. Они бесплатные, ставки в них нет, поэтому в списке их не будет.']];
+M.fair=()=>{if(!FD&&!FE)loadF();const g=FD?.games||[],n=FM?g.length:6;return`${back()}<div class="inf" translate="no"><h1>${SHD}Честная игра</h1><p class="mut">Сервер выбирает итог до ставки и сразу показывает его отпечаток. После игры вы можете всё пересчитать сами.</p><button class="btn alt big" data-a="fsd" ${FD?'':'disabled'}>Текущие сиды</button>${FE?`<p style="margin-top:12px;color:#ff9aa8">${FE}</p>`:''}<div class="fcd"><span style="flex:1"><b>Итог известен заранее</b><p>До ставки видны хеш текущего сида и хеш следующего. Если мы подменим сид, хеш не совпадёт.</p></span>${LCK}</div><div class="fcd"><span style="flex:1"><b>Ваш сид тоже участвует</b><p>В расчёт входят ваша строка и номер ставки, поэтому итог зависит не только от нас.</p></span>${KEY}</div><h2>Как получается итог</h2><div class="frm"><b>Сид сервера</b> + <b>Сид клиента</b> + <b>Номер ставки</b> = <b>Итог</b></div>
+<h2>Ваши игры</h2>${g.length?`<div class="fgl">${g.slice(0,n).map((x,i)=>`<button class="fgm" data-a="frd" data-v="${i}"><img src="g/${FGN[x.game][1]}.webp" alt=""><span><b>${FGN[x.game][0]}</b><br><span class="mut num" style="font-size:14px">${fdt(x.at)}</span></span><b class="num">${x.bet?f(x.bet)+' '+s:x.game=='case'?'0 '+s:'🎁'}</b><i class="chv"></i></button>`).join('')}</div>${g.length>n?`<button class="btn alt w" style="margin-top:12px" data-a="fmr">Показать ещё ${g.length-n}</button>`:''}`:`<p class="mut">${FD?'Здесь появятся ваши игры.':FE?'':'Загружаем…'}</p>`}
+<h2>Проверить вручную</h2><div class="card" style="margin:0"><div class="fgg">${Object.entries(FGN).map(([k,[n,i]])=>`<button class="${k==FG?'on':''}" data-a="fgs" data-v="${k}" aria-pressed="${k==FG}"><img src="g/${i}.webp" alt="">${n}</button>`).join('')}</div>${fpar()}<label class="ffl"><span>Сид сервера</span><input id="fvs" autocomplete="off" spellcheck="false" value="${esc(FV.s||'')}" placeholder="Откроется после смены сида"></label><label class="ffl"><span>Хеш сида</span><input id="fvh" autocomplete="off" spellcheck="false" value="${esc(FV.h||'')}" placeholder="Необязательно, сверим с сидом"></label><label class="ffl"><span>Сид клиента</span><input id="fvk" autocomplete="off" spellcheck="false" value="${esc(FV.k||'')}" placeholder="Есть в окне игры"></label><label class="ffl"><span>Номер ставки</span><input id="fvb" inputmode="numeric" value="${esc(FV.b||'0')}"></label><button class="btn big w" style="margin-top:16px" data-a="fch">Проверить</button><div id="fot">${FO||'<div class="fot"><b>Здесь появится итог</b><p style="margin-top:6px">Вставьте данные игры и нажмите «Проверить»</p></div>'}</div></div>
+<h2>Что значат слова</h2>${TERM.map(([q,a])=>`<details><summary>${q}<i class="chv"></i></summary><p>${a}</p></details>`).join('')}</div>`};
+const frd=()=>{for(const[k,i]of Object.entries({c:'fvc',n:'fvn',s:'fvs',h:'fvh',k:'fvk',b:'fvb'})){const e=$('#'+i);if(e)FV[k]=e.value.trim()}},fkp=()=>{const y=scrollY;go('fair',1);scrollTo(0,y)};
+Object.assign(A,{
+tgl:v=>{const u='https://t.me/'+v,t=window.Telegram?.WebApp;t?.initData?t.openTelegramLink(u):open(u,'_blank')},
+fcp:async v=>{try{await navigator.clipboard.writeText(v);toast('Скопійовано')}catch{toast('Не вдалося скопіювати')}},
+fmr:()=>{frd();FM=1;fkp()},
+fgs:v=>{frd();FG=v;FV.n=FV.c='';FO='';fkp()},
+fsd:()=>{if(!FD)return loadF();sheet('Текущие сиды',`<div translate="no">${fld('Хеш сида сервера',FD.hash)}${fld('Хеш следующего сида',FD.nextHash)}${fld('Сид клиента',FD.client)}${fld('Номер следующей ставки',FD.nonce)}${FD.last?fld('Прошлый сид сервера, уже открыт',FD.last.server):''}<label class="ffl"><span>Новый сид клиента</span><input id="fnw" maxlength="64" autocomplete="off" spellcheck="false" value="${[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('')}"></label><button class="btn big w" style="margin-top:16px" data-a="fnx">Сменить сиды</button><p class="mut" style="font-size:14px;text-align:center;margin-top:10px">Текущий сид сервера откроется, и прошлые игры можно будет проверить</p></div>`)},
+fnx:async()=>{const c=$('#fnw').value.trim();if(!/^[\w-]{1,64}$/.test(c))return toast('Сид: до 64 латинських літер, цифр, _ або -');const r=await srv('fair_change',{client:c});if(!r)return;FD=r;shut();toast('Сиди змінено');if(V=='fair')fkp()},
+frd:async v=>{if(!FD)return loadF();const x=FD.games[v],q=x.fair,h=FGN[x.game][0];if(!q)return sheet(h,'<p class="mut" translate="no">Эта игра прошла до того, как мы включили проверку. Пересчитать её нельзя.</p>');let o='';if(x.server){try{const F=await import('./fair.js'),hs=await F.sha(x.server)==q.h,r=await F.replay(x.game,x.p,x.server,q.c,q.n),ok=hs&&fsm(x.r,r);o=`<div class="fot ${ok?'ok':'no'}"><b>${ok?'Всё сходится':'Не сходится'}</b><p style="margin-top:8px">${fsay(x.game,x.p,r)}</p><p class="mut" style="margin-top:8px;font-size:14px">${hs?'Хеш сида верный':'Хеш сида другой'}. ${ok?'Ваш телефон получил тот же итог':'Напишите в поддержку'}</p></div>`}catch(e){console.error(e);o='<div class="fot no"><b>Проверка не загрузилась</b></div>'}}else o='<div class="fot"><b>Сид ещё закрыт</b><p style="margin-top:6px">Смените сиды, и эту игру можно будет проверить</p></div><button class="btn big w" style="margin-top:14px" data-a="fsd">Сменить сиды</button>';
+sheet(h,`<div translate="no"><p class="mut num">${fdt(x.at)}${x.bet?` · ставка ${f(x.bet)} ⭐`:''}${x.payout?` · выигрыш ${f(x.payout)} ⭐`:''}</p>${o}${x.server?fld('Сид сервера',x.server):''}${fld('Хеш сида',q.h)}${fld('Сид клиента',q.c)}${fld('Номер ставки',q.n)}${x.server?`<button class="btn alt w" style="margin-top:14px" data-a="fmv" data-v="${v}">Открыть в ручной проверке</button>`:''}</div>`)},
+fmv:v=>{if(!FD)return loadF();const x=FD.games[v],p=x.p;FG=x.game;FO='';FV={s:x.server,h:x.fair.h,k:x.fair.c,b:String(x.fair.n),c:p.c||'',n:String(x.game=='up'?+(p.p*100).toFixed(4):p.n??p.mode??p.d??'')};shut();go('fair',1);$('#fvs').scrollIntoView({block:'center'})},
+fch:async()=>{frd();const e=t=>{$('#fot').innerHTML=FO=t},bad=t=>e(`<div class="fot no"><b>${t}</b></div>`),n=+FV.b;if(!FV.s||!FV.k)return bad('Вставьте сид сервера и сид клиента');if(!/^\d+$/.test(FV.b))return bad('Номер ставки это число от 0');try{const F=await import('./fair.js'),h=await F.sha(FV.s),pr={case:{c:FV.c,n:+FV.n||1},mines:{n:+FV.n},plinko:{mode:+FV.n},road:{d:+FV.n},up:{p:+String(FV.n).replace(',','.')/100||0},merge:{p:0},arena:{l:[],bet:1}}[FG]||{},r=await F.replay(FG,pr,FV.s,FV.k,n),no=FV.h&&FV.h.toLowerCase()!=h;e(`<div class="fot ${no?'no':'ok'}"><b>${no?'Хеш не совпал с сидом':FV.h?'Хеш совпал':'Итог'}</b><p style="margin-top:8px">${fsay(FG,pr,r,1)}</p></div>`)}catch(x){console.error(x);bad('Не получилось посчитать. Проверьте данные')}}});
+if(WAL)$('#ft').innerHTML=ftr();
 if(WAL){S.bal=0;S.inv=[];S.tk={};S.cash=S.rake=0;S.stk={n:0,t:0};
 const closed=()=>toast('Бонуси скоро відкриємо'),one=fn=>async v=>{if(net)return;net=1;try{await fn(v)}finally{net=0}};
 /* бонуси ще рахує телефон, тому на справжньому балансі їх вимкнено до перенесення на сервер */

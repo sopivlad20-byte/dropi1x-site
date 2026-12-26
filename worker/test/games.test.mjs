@@ -206,3 +206,42 @@ test('пас на сервері: рівні лише за виконані за
   // новий сезон
   await db.prepare('UPDATE pass SET ends=1').run(); p = (await post('pass'))[1]; assert.deepEqual([p.xp, p.vip, p.claims.length, p.season], [0, 0, 0, 2]); assert.equal((await post('wallet'))[1].pass, false);
 });
+
+test('чесна гра: хеш видно до ставки, сид лише після зміни, кожну гру можна перерахувати', async t => {
+  const { post, fund, db } = await setup(t); await fund(1, 900000);
+  const F = await import('../src/fair.js'), cur = async () => (await post('fair'))[1];
+  const a = await cur(); assert.match(a.hash, /^[0-9a-f]{64}$/); assert.equal(a.nonce, 0);
+  const secret = (await db.prepare('SELECT server, next FROM seeds').first()); assert.equal(await F.sha(secret.server), a.hash); assert.equal(await F.sha(secret.next), a.nextHash);
+  await post('case', 1, { c: 'sol', n: 5 }); await post('case', 1, { c: 'sno', n: 2 });
+  for (let i = 0; i < 6; i++) { await post('upgrade', 1, { bet: 100, to: 'don-3' }); await post('upgrade', 1, { bet: 100, to: 'kub' }); }
+  let g = (await post('state'))[1].gifts; await post('merge', 1, { gifts: g.slice(0, 3).map(x => x[0]) }); g = (await post('state'))[1].gifts; await post('upgrade', 1, { gift: g[0][0], to: 'drp' });
+  for (const m of [0, 1, 2]) await post('plinko', 1, { bet: 10, mode: m });
+  for (let i = 0; i < 4; i++) { await post('storm', 1, { bet: 10 }); await post('flight', 1, { bet: 10 }); await post('arena_lobby'); await post('arena', 1, { bet: 100 }); }
+  // під час незавершеної гри сид змінити не можна, і сам сид ніде не видно
+  await post('mines_start', 1, { bet: 10, n: 3 }); assert.equal((await post('fair_change', 1, { client: 'abc' }))[1].error, 'round_open');
+  const open = JSON.stringify([await cur(), (await post('state'))[1], (await post('wallet'))[1]]); assert.ok(!open.includes(secret.server) && !open.includes(secret.next));
+  for (let i = 0; i < 25; i++) if ((await post('mines_open', 1, { i }))[1].done) break;
+  await post('house_start', 1, { bet: 10 }); for (let i = 0; i < 6; i++) if ((await post('house_open', 1, { d: 0 }))[1].done) break;
+  await post('road_start', 1, { bet: 10, d: 0 }); for (let i = 0; i < 12; i++) if ((await post('road_go'))[1].done) break;
+  let b = (await post('bj_start', 1, { bet: 10 }))[1]; while (!b.done) b = (await post('bj_move', 1, { a: 'hit' }))[1];
+  await post('rocket_start', 1, { bet: 10, auto: 1.01 }); for (let r = {}; !r.done;) r = (await post('rocket_watch'))[1];
+  const before = await cur(); assert.ok(before.games.every(x => x.server === null && x.fair.h === a.hash));
+  assert.equal((await post('fair_change', 1, { client: 'погано' }))[1].error, 'bad_seed');
+  const [, z] = await post('fair_change', 1, { client: 'my_seed-1' });
+  assert.deepEqual([z.hash, z.client, z.nonce, z.last.server, z.last.hash], [a.nextHash, 'my_seed-1', 0, secret.server, a.hash]);
+  const kinds = new Set();
+  for (const x of z.games) { kinds.add(x.game); assert.equal(await F.sha(x.server), x.fair.h); assert.deepEqual(JSON.parse(JSON.stringify(await F.replay(x.game, x.p, x.server, x.fair.c, x.fair.n))), x.r, x.game); }
+  assert.equal(kinds.size, 12); assert.equal(new Set(z.games.map(x => x.fair.n)).size, z.games.length);
+  // ставка, що прийшла одночасно зі зміною сида, не може лишитися відкритою під уже розкритим сидом
+  for (let i = 0; i < 6; i++) {
+    await Promise.all([post('mines_start', 1, { bet: 10, n: 3 }), post('fair_change', 1, { client: 'c' + i })]);
+    assert.equal((await db.prepare("SELECT count(*) AS n FROM rounds r JOIN seed_log l ON l.hash=json_extract(r.fair,'$.h') WHERE r.status='open'").first()).n, 0);
+    const s = (await post('state'))[1]; if (s.rounds.mines) for (let k = 0; k < 25; k++) if ((await post('mines_open', 1, { i: k }))[1].done) break;
+  }
+});
+
+test('числа чесної гри розподілені рівномірно', async () => {
+  const F = await import('../src/fair.js'), b = Array(10).fill(0); let n = 0;
+  for (let i = 0; i < 1500; i++) for (const x of await F.numbers('s', 'c', i)) { b[Math.floor(x * 10)]++; n++; }
+  for (const x of b) assert.ok(Math.abs(x / n - .1) < .005);
+});
