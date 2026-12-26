@@ -129,7 +129,7 @@ test('безкоштовне: раз на добу, грати можна, ви�
   const d = await Promise.all([1, 2, 3, 4].map(() => post('case', 1, { c: 'day' }))); assert.equal(d.filter(r => r[0] === 200).length, 1); assert.equal((await post('case', 1, { c: 'nft' }))[1].error, 'too_early');
   await db.prepare("INSERT INTO gifts(user_id,item,price,bonus,src,at) VALUES(1,'kub',120,1,'t',0)").run();
   const ids = (await post('state'))[1].gifts.map(g => g[0]), s = (await post('sell', 1, { ids }))[1]; assert.ok(s.bonus >= 121); assert.equal(s.real, 0);
-  const address = '0:' + 'a'.repeat(64); assert.equal((await post('withdraw', 1, { stars: 1, address }))[1].error, 'low_balance'); // справжнього балансу немає
+  const address = '0:' + 'a'.repeat(64); assert.equal((await post('withdraw', 1, { stars: 1000, address }))[1].error, 'low_balance'); // справжнього балансу немає
   for (let i = 0; i < 6; i++) await post('plinko', 1, { bet: 10, mode: 0 }); assert.equal((await post('state'))[1].real, 0); await audit(1);
   await fund(1, 50); const b = (await post('state'))[1]; assert.equal(b.real, 50); const r = (await post('plinko', 1, { bet: 20, mode: 0 }))[1]; assert.deepEqual([r.real, r.bonus], [30 + r.payout, b.bonus]); // спершу справжні
   await db.prepare("INSERT INTO referrals(user_id,referrer_id) VALUES(77,1)").run(); const f = await Promise.all([1, 2].map(() => post('case', 1, { c: 'nft' }))); assert.equal(f.filter(x => x[0] === 200).length, 1);

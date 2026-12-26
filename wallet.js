@@ -40,9 +40,10 @@
     out() {
       if (!d.pay) return closed();
       if (!d.withdraw) return '<p class="mut">Вивід зараз недоступний.</p>';
-      return `<label class="mut" for="wsum" style="display:block;margin-bottom:8px">Скільки зірок вивести</label><input type="number" id="wsum" min="1" max="${d.balance}" inputmode="numeric" value="${esc(sum)}">
+      return `<label class="mut" for="wsum" style="display:block;margin-bottom:8px">Скільки зірок вивести</label><input type="number" id="wsum" min="${d.minWithdraw}" max="${d.balance}" inputmode="numeric" value="${esc(sum)}">
+        <p class="mut num" style="font-size:14px;margin-top:8px">Мінімальний вивід: ${ui.f(d.minWithdraw)} ⭐</p>
         <p class="num" id="wget" style="margin:8px 0 14px"></p><label class="mut" for="wto" style="display:block;margin-bottom:8px">Адреса гаманця TON</label><input type="text" id="wto" translate="no" autocomplete="off" spellcheck="false" style="font-size:15px" value="${esc(to || wal)}">
-        ${connect()}<button class="btn big w" style="margin-top:12px" data-a="wreq" ${busy ? 'disabled' : ''}>Створити заявку</button>
+        ${connect()}<button class="btn big w" style="margin-top:12px" data-a="wreq" ${busy || d.balance < d.minWithdraw ? 'disabled' : ''}>Створити заявку</button>
         <p class="mut" style="font-size:14px;text-align:center;margin-top:12px">Зірки спишуться одразу. Заявку перевіряє адміністратор, виплата приходить у TON.</p>`;
     },
     log() {
@@ -88,6 +89,7 @@
     wreq: () => run(async () => {
       const stars = Number(sum), address = (to || wal).trim();
       if (!Number.isInteger(stars) || stars < 1) return ui.toast('Вкажіть цілу кількість зірок');
+      if (stars < d.minWithdraw) return ui.toast('Найменша сума виводу 1 000 зірок');
       if (stars > d.balance) return ui.toast('Недостатньо зірок на балансі');
       if (!address) return ui.toast('Вкажіть адресу гаманця');
       d = await P.api('withdraw', { stars, address }); sum = ''; tab = 'log'; ui.toast('Заявку створено');

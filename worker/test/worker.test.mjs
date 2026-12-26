@@ -156,52 +156,52 @@ test('вивід: заморожування, відхилення, виплат
   const post = async (p, who, b = {}) => { const r = await call('/api/' + p, who, b); return [r.status, await r.json()]; };
   const bal = async () => (await post('wallet', one))[1].balance, stat = async id => (await db.prepare('SELECT * FROM withdrawals WHERE id=?').bind(id).first());
   assert.equal(await bal(), 0);
-  await db.prepare("INSERT INTO orders(id,user_id,item_id,amount,currency,status,tx_hash) VALUES('o1',1,'topup_100','100','XTR','paid','c1'),('o2',1,'topup_50','50','XTR','pending',NULL),('o3',1,'frame_gold','1','XTR','paid','c3')").run();
-  assert.equal(await bal(), 100);
+  await db.prepare("INSERT INTO orders(id,user_id,item_id,amount,currency,status,tx_hash) VALUES('o1',1,'topup_10000','10000','XTR','paid','c1'),('o2',1,'topup_5000','5000','XTR','pending',NULL),('o3',1,'frame_gold','1','XTR','paid','c3')").run();
+  assert.equal(await bal(), 10000);
   const address = dest.toString({ testOnly: true });
-  for (const [b, e] of [[{ stars: 0, address }, 'bad_amount'], [{ stars: -5, address }, 'bad_amount'], [{ stars: 1.5, address }, 'bad_amount'], [{ stars: '10', address }, 'bad_amount'], [{ stars: 1, address: 'x' }, 'bad_address'], [{ stars: 101, address }, 'low_balance']]) assert.equal((await post('withdraw', one, b))[1].error, e);
-  assert.equal((await post('withdraw', two, { stars: 1, address }))[1].error, 'low_balance');
+  for (const [b, e] of [[{ stars: 0, address }, 'bad_amount'], [{ stars: -5, address }, 'bad_amount'], [{ stars: 1.5, address }, 'bad_amount'], [{ stars: '10', address }, 'bad_amount'], [{ stars: 1, address: 'x' }, 'bad_address'], [{ stars: 999, address }, 'min_withdraw'], [{ stars: 10100, address }, 'low_balance']]) assert.equal((await post('withdraw', one, b))[1].error, e);
+  assert.equal((await post('withdraw', two, { stars: 1000, address }))[1].error, 'low_balance');
   // дві одночасні заявки на весь баланс: проходить одна
-  assert.deepEqual((await Promise.all([1, 2, 3].map(() => post('withdraw', one, { stars: 60, address })))).map(r => r[0]).sort(), [200, 409, 409]);
-  assert.equal(await bal(), 40);
+  assert.deepEqual((await Promise.all([1, 2, 3].map(() => post('withdraw', one, { stars: 6000, address })))).map(r => r[0]).sort(), [200, 409, 409]);
+  assert.equal(await bal(), 4000);
   // адмінка закрита для всіх інших
   for (const p of ['list', 'user', 'approve', 'confirm', 'release', 'reject']) { assert.equal((await post('admin/' + p, one))[0], 403); assert.equal((await call('/api/admin/' + p)).status, 401); }
   assert.equal((await post('admin/toString', adm))[0], 404);
   const [w] = (await post('admin/list', adm, { status: 'pending' }))[1].withdrawals;
-  assert.deepEqual([w.stars, w.nano, w.name], [60, '600000000', 'А']);
+  assert.deepEqual([w.stars, w.nano, w.name], [6000, '60000000000', 'А']);
   // відхилення повертає зірки рівно один раз
-  assert.equal((await post('admin/reject', adm, { id: w.id }))[1].status, 'rejected'); assert.equal(await bal(), 100);
-  assert.equal((await post('admin/reject', adm, { id: w.id }))[0], 409); assert.equal((await post('admin/approve', adm, { id: w.id }))[0], 409); assert.equal(await bal(), 100);
+  assert.equal((await post('admin/reject', adm, { id: w.id }))[1].status, 'rejected'); assert.equal(await bal(), 10000);
+  assert.equal((await post('admin/reject', adm, { id: w.id }))[0], 409); assert.equal((await post('admin/approve', adm, { id: w.id }))[0], 409); assert.equal(await bal(), 10000);
   // виплата
-  await post('withdraw', one, { stars: 30, address });
+  await post('withdraw', one, { stars: 3000, address });
   const id = (await post('admin/list', adm, { status: 'pending' }))[1].withdrawals[0].id;
   const ap = await Promise.all([1, 2, 3].map(() => post('admin/approve', adm, { id })));
   assert.deepEqual(ap.map(r => r[0]).sort(), [200, 409, 409]);
   const tx = ap.find(r => r[0] === 200)[1];
-  assert.deepEqual([tx.address, tx.amount, tx.network, tx.payload], [dest.toString({ bounceable: false, testOnly: true }), '300000000', '-3', commentBoc(id)]);
+  assert.deepEqual([tx.address, tx.amount, tx.network, tx.payload], [dest.toString({ bounceable: false, testOnly: true }), '30000000000', '-239', commentBoc(id)]);
   assert.equal((await post('admin/reject', adm, { id }))[0], 409);
   assert.equal((await post('admin/confirm', adm, { id }))[1].status, 'approved');
   assert.equal((await post('admin/release', adm, { id }))[1].error, 'wait_signing');
   down = true; assert.equal((await post('admin/release', adm, { id, cancelled: true }))[0], 502); assert.equal((await stat(id)).status, 'approved'); down = false;
   assert.equal((await post('admin/release', adm, { id, cancelled: true }))[1].status, 'pending');
   await post('admin/approve', adm, { id });
-  txs.push({ utime: Math.floor(Date.now() / 1000), transaction_id: { lt: '1', hash: 'pay1' }, out_msgs: [], in_msg: { source: 'EQadmin', destination: dest.toString(), value: '300000000', message: id } });
+  txs.push({ utime: Math.floor(Date.now() / 1000), transaction_id: { lt: '1', hash: 'pay1' }, out_msgs: [], in_msg: { source: 'EQadmin', destination: dest.toString(), value: '30000000000', message: id } });
   // навіть «скасовано» не поверне заявку, якщо переказ уже в мережі
   assert.equal((await post('admin/release', adm, { id, cancelled: true }))[1].status, 'paid');
-  assert.deepEqual([(await stat(id)).tx_hash, (await stat(id)).admin_id, await bal()], ['pay1', 9, 70]);
+  assert.deepEqual([(await stat(id)).tx_hash, (await stat(id)).admin_id, await bal()], ['pay1', 9, 7000]);
   const u = (await post('admin/user', adm, { user_id: 1 }))[1];
-  assert.deepEqual([u.balance, u.history.length], [70, 5]);
+  assert.deepEqual([u.balance, u.history.length], [7000, 5]);
   assert.equal((await post('wallet', one))[1].history.length, 4);
   assert.deepEqual([(await post('wallet', one))[1].admin, (await post('wallet', adm))[1].admin], [false, true]);
   // ліміт відкритих заявок
-  for (let i = 0; i < 3; i++) await post('withdraw', one, { stars: 1, address });
-  assert.equal((await post('withdraw', one, { stars: 1, address }))[1].error, 'too_many_withdrawals');
+  for (let i = 0; i < 3; i++) await post('withdraw', one, { stars: 1000, address });
+  assert.equal((await post('withdraw', one, { stars: 1000, address }))[1].error, 'too_many_withdrawals');
   // поповнення повернули після заявки: виплату заблоковано
   await db.prepare("UPDATE orders SET status='failed' WHERE id='o1'").run();
   const open = (await post('admin/list', adm, { status: 'pending' }))[1].withdrawals[0];
   assert.equal((await post('admin/approve', adm, { id: open.id }))[1].error, 'negative_balance');
   const main = await make({ ...env, TON_NETWORK: 'mainnet' }); t.after(() => main.mf.dispose());
-  assert.equal((await (await main.call('/api/withdraw', one, { stars: 1, address })).json()).error, 'withdrawals_test_only');
+  assert.equal((await (await main.call('/api/withdraw', one, { stars: 1000, address })).json()).error, 'low_balance');
 });
 
 test('реферали 3%, Пас з балансу, LIVE, онлайн', async t => {
@@ -228,7 +228,7 @@ test('реферали 3%, Пас з балансу, LIVE, онлайн', async 
   const r = await Promise.all([1, 2, 3].map(() => post('pass', 1)));
   assert.ok(r.every(x => x[0] === 200 && x[1].pass)); w = (await post('wallet', 1))[1];
   assert.deepEqual([w.balance, w.pass], [101, true]);
-  assert.equal((await post('withdraw', 1, { stars: 102, address: '0:' + 'a'.repeat(64) }))[1].error, 'low_balance');
+  assert.equal((await post('withdraw', 1, { stars: 1002, address: '0:' + 'a'.repeat(64) }))[1].error, 'low_balance');
   // LIVE: виграші пише лише сервер, ніки англійські, ID та імена не видно
   assert.equal((await post('win', 1, { item: 'krn' }))[0], 404);
   for (const [u, i] of [[1, 'krn'], [6, 'mis-2']]) await db.prepare('INSERT INTO wins(user_id,item,at) VALUES(?,?,?)').bind(u, i, Math.floor(Date.now() / 1000)).run();

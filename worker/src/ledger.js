@@ -5,7 +5,7 @@ import { nick, refer, seen } from './social.js';
 import { passBuy } from './pass.js';
 import { rawAddress, walletAddress, commentBoc, findPayment } from './ton.js';
 
-const NANO_PER_STAR = 1e7, MAX_OPEN = 3, SIGN_TIME = 600;
+const NANO_PER_STAR = 1e7, MAX_OPEN = 3, MIN_WITHDRAW = 1000, SIGN_TIME = 600;
 const REF_PERCENT = 3;
 const fail = (error, status) => Object.assign(Error(error), { status });
 export const BALANCE = `((SELECT coalesce(sum(CAST(substr(item_id,7) AS INTEGER)),0) FROM orders WHERE user_id=?1 AND status='paid' AND substr(item_id,1,6)='topup_')
@@ -62,7 +62,7 @@ export const wallet = async (env, user) => {
     ref: { friends: ref.results[0].friends, stars: ref.results[0].stars, income: ref.results[0].stars * REF_PERCENT / 100 },
     balance, bonus, history: await history(env.DB, user.id, false),
     rounds: fun.results.map(({ state, ...g }) => { const s = JSON.parse(state || '{}'); return { ...g, items: s.items || (s.item ? [s.item] : s.ok ? [s.to] : []) }; }),
-    admin: isAdmin(env, user), withdraw: true, tonPerStar: NANO_PER_STAR / 1e9,
+    admin: isAdmin(env, user), withdraw: true, minWithdraw: MIN_WITHDRAW, tonPerStar: NANO_PER_STAR / 1e9,
   };
 };
 
@@ -80,6 +80,7 @@ export async function withdraw(env, user, b) {
   const address = rawAddress(b.address), { stars } = b;
   if (!Number.isSafeInteger(stars) || stars < 1 || stars > 1e6) throw fail('bad_amount', 400);
   if (!address?.startsWith('0:')) throw fail('bad_address', 400);
+  if (stars < MIN_WITHDRAW) throw fail('min_withdraw', 400);
   const id = 'w1x' + [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
   // Перевірка балансу й списання в одному запиті: дві заявки одночасно не витратять ті самі зірки.
   const r = await env.DB.prepare(`INSERT INTO withdrawals(id,user_id,stars,nano,address) SELECT ?2,?1,?3,?4,?5
