@@ -9,7 +9,7 @@ import { PRICE, CASES } from '../src/catalog.js';
 const env = { BOT_TOKEN: TOKEN, ADMIN_TG_IDS: '9', PAYMENTS: 'live', TON_NETWORK: 'testnet', GAMES: 'live' };
 const setup = async (t, extra = {}) => {
   const x = await make({ ...env, ...extra }); t.after(() => x.mf.dispose());
-  const post = async (op, id = 1, b = {}) => { const r = await x.call('/api/' + (/^(wallet|withdraw|payments|admin)\b/.test(op) ? op : 'play/' + op), sign({ id, first_name: 'П' + id }), b); return [r.status, await r.json()]; };
+  const post = async (op, id = 1, b = {}) => { const r = await x.call('/api/' + (/^(wallet|withdraw|payments|admin|live)\b/.test(op) ? op : 'play/' + op), sign({ id, first_name: 'П' + id }), b); return [r.status, await r.json()]; };
   let n = 0; const fund = (u, stars) => x.db.prepare("INSERT INTO orders(id,user_id,item_id,amount,currency,status,tx_hash) VALUES(?1,?2,?3,'1','XTR','paid',?1)").bind('t' + ++n, u, 'topup_' + stars).run();
   // Незалежна перевірка: каса мусить дорівнювати сумі всіх раундів і продажів.
   const audit = async u => {
@@ -286,4 +286,28 @@ test('розіграші: участь за суму поповнень, оди�
   const g = (await post('state', w.winner))[1].gifts[0]; const had = (await post('wallet', w.winner))[1].balance; await post('sell', w.winner, { ids: [g[0]] }); const z = (await post('wallet', w.winner))[1]; assert.deepEqual([z.balance, z.bonus], [had, 160]);
   // без учасників переможця немає
   await db.prepare("UPDATE raffles SET starts=starts-3600*5, ends=ends-3600*5 WHERE k='h' AND drawn IS NULL").run(); await see(1); assert.equal((await db.prepare('SELECT count(*) AS n FROM gifts').first()).n, 1);
+});
+
+test('адмінка: аналітика збігається з історією, тестові зірки лише адміністратору й не виводяться', async t => {
+  const { post, fund, db } = await setup(t); await fund(1, 90000); await fund(2, 5000);
+  const S = async b => (await post('admin/stats', 9, b))[1];
+  for (const op of ['stats', 'gift']) assert.equal((await post('admin/' + op, 1, { n: 100 }))[0], 403);
+  for (const n of [0, -5, 1.5, '100', 1000001]) assert.equal((await post('admin/gift', 9, { n }))[1].error, 'bad_amount');
+  assert.deepEqual((await post('admin/gift', 9, { n: 5000, user_id: 1 }))[1], { added: 5000, bonus: 5000 });
+  const w = (await post('wallet', 9))[1]; assert.deepEqual([w.balance, w.bonus, w.play], [0, 5000, 5000]);
+  assert.equal((await post('withdraw', 9, { stars: 1000, address: '0:' + 'a'.repeat(64) }))[1].error, 'low_balance');
+  await post('case', 9, { c: 'sol', n: 5 }); await post('case', 1, { c: 'day' });
+  let bet = 0, back = 0, wins = 0; for (let i = 0; i < 12; i++) { const r = (await post('plinko', 1, { bet: 100, mode: 0 }))[1]; bet += 100; back += r.payout; wins += r.payout > 100; }
+  for (let i = 0; i < 3; i++) await post('storm', 2, { bet: 10 });
+  const it = (await post('case', 1, { c: 'sol', n: 5 }))[1], { PRICE } = await import('../src/catalog.js'), val = it.items.reduce((a, x) => a + PRICE[x], 0);
+  const ids = it.gifts.filter(g => !g[2]).slice(0, 2), from = ids.reduce((a, g) => a + PRICE[g[1]], 0), m = (await post('merge', 1, { gifts: ids.map(g => g[0]) }))[1];
+  await post("wallet", 1); await post("wallet", 2); const s = await S({ days: 1 }), g = k => s.games.find(x => x.game === k);
+  assert.deepEqual([g('plinko').n, g('plinko').bet, g('plinko').back, g('plinko').wins, g('plinko').users], [12, bet, back, wins, 1]);
+  assert.deepEqual([g('case').n, g('case').bet, g('case').back, g('storm').n], [1, 300, val, 3]); assert.deepEqual([g('merge').bet, g('merge').back], [from, PRICE[m.item]]);
+  assert.deepEqual([s.topups.stars, s.players.total, s.byDay.at(-1).n, s.byDay.length], [95000, 2, 17, 14]);
+  const owe = (await post('wallet', 1))[1].balance + (await post('wallet', 2))[1].balance; assert.equal(s.owed.stars, owe);
+  assert.equal((await S({ days: 1, me: true })).games.find(x => x.game === 'case').n, 2);
+  await db.prepare('UPDATE rounds SET at=at-86400*3').run(); assert.equal((await S({ days: 1 })).games.length, 0); assert.equal((await S({ days: 7 })).games.length, 4); assert.equal((await S({ days: 0 })).games.length, 4);
+  // виграші на тестові зірки не потрапляють у стрічку LIVE
+  await db.prepare("INSERT INTO wins(user_id,item,at) VALUES(9,'krz',1),(1,'krz',1)").run(); const l = (await post('live', 1))[1]; assert.ok(l.wins.length >= 1); assert.equal(l.wins[0].item, 'krz'); assert.equal((await db.prepare('SELECT count(*) AS n FROM wins WHERE user_id<>9').first()).n, l.wins.length);
 });

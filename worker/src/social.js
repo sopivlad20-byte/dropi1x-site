@@ -20,12 +20,14 @@ export async function refer(db, user, code) {
 export const seen = (db, user) => db.prepare(`INSERT INTO players(tg_id,name,created_at,seen_at) VALUES(?1,?2,?3,?3)
   ON CONFLICT(tg_id) DO UPDATE SET name=excluded.name, seen_at=excluded.seen_at`).bind(user.id, user.name, now()).run();
 
+import { adminIds } from './stats.js';
 export async function feed(env, user) {
   await refer(env.DB, user.id, user.start);
   await seen(env.DB, user);
   const [on, wins] = await env.DB.batch([
     env.DB.prepare('SELECT count(*) AS n FROM players WHERE seen_at>?').bind(now() - 150),
-    env.DB.prepare('SELECT id, user_id, item FROM wins ORDER BY id DESC LIMIT 12'),
+    // Виграші адміністратора бувають на тестові зірки, тому в стрічці їх немає.
+    env.DB.prepare('SELECT id, user_id, item FROM wins WHERE user_id NOT IN (SELECT value FROM json_each(?)) ORDER BY id DESC LIMIT 12').bind(JSON.stringify(adminIds(env))),
   ]);
   return { online: on.results[0].n, wins: wins.results.map(w => ({ id: w.id, nick: nick(w.user_id), item: w.item })) };
 }

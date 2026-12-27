@@ -2,6 +2,7 @@
 // Баланс ніде не зберігається окремо: це оплачені поповнення та 3% від поповнень запрошених,
 // мінус невідхилені заявки й покупки з балансу, плюс результат ігор (purse.real). Бонусні зірки сюди не входять: вивести їх не можна. Повернення платежу саме зменшує баланс і бонус.
 import { nick, refer, seen } from './social.js';
+import { stats } from './stats.js';
 import { passBuy } from './pass.js';
 import { rawAddress, walletAddress, commentBoc, findPayment } from './ton.js';
 
@@ -111,6 +112,15 @@ async function settle(env, w) {
 const status = async (env, id) => ({ id, status: (await one(env.DB, id)).status });
 
 export const admin = {
+  stats: (env, user, b) => stats(env, BALANCE, b),
+  // Тестові зірки адміністратору, лише собі. Вони бонусні: грати можна, вивести ні, тому облік справжніх грошей не змінюється.
+  async gift(env, user, b) {
+    if (!Number.isInteger(b.n) || b.n < 1 || b.n > 1e6) throw fail('bad_amount', 400);
+    const r = await env.DB.batch([env.DB.prepare('INSERT OR IGNORE INTO purse(user_id) VALUES(?)').bind(user.id), env.DB.prepare('UPDATE purse SET bonus=bonus+?2 WHERE user_id=?1 AND bonus+?2<=1000000000').bind(user.id, b.n), env.DB.prepare('SELECT bonus FROM purse WHERE user_id=?').bind(user.id)]);
+    if (!r[1].meta.changes) throw fail('bad_amount', 400);
+    log('admin_test_stars', user, b.n);
+    return { added: b.n, bonus: r[2].results[0].bonus };
+  },
   async topup(env, user, b) {
     if (typeof b.on !== 'boolean') throw fail('json', 400);
     await env.DB.prepare("INSERT INTO settings(k,v) VALUES('topup',?1) ON CONFLICT(k) DO UPDATE SET v=?1").bind(b.on ? 'on' : 'off').run();

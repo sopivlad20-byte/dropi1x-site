@@ -11,7 +11,7 @@ export const sign = (user, date = Math.floor(Date.now() / 1000), token = TOKEN) 
 };
 export const make = async (bindings, outboundService) => {
   const mf = new Miniflare({
-    modules: ['index.js', 'telegram.js', 'page.js', 'payments.js', 'ton.js', 'ledger.js', 'admin.js', 'social.js', 'games.js', 'pass.js', 'fair.js', 'raffles.js', 'catalog.js', 'payments.client.txt'].map(f => ({ type: f.endsWith('.txt') ? 'Text' : 'ESModule', path: '/src/' + f, contents: fs.readFileSync(new URL('src/' + f, D), 'utf8') })),
+    modules: ['index.js', 'telegram.js', 'page.js', 'payments.js', 'ton.js', 'ledger.js', 'admin.js', 'social.js', 'games.js', 'pass.js', 'fair.js', 'raffles.js', 'stats.js', 'catalog.js', 'payments.client.txt'].map(f => ({ type: f.endsWith('.txt') ? 'Text' : 'ESModule', path: '/src/' + f, contents: fs.readFileSync(new URL('src/' + f, D), 'utf8') })),
     modulesRoot: '/src', compatibilityDate: '2026-01-01', d1Databases: ['DB'], bindings, ...(outboundService && { outboundService }),
   });
   const db = await mf.getD1Database('DB');
