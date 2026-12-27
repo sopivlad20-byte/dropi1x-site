@@ -1,4 +1,5 @@
 // DROPI1X: вхід, гаманець та ігри на одному балансі. Ігри відкриті всім лише з GAMES=live, інакше тільки адміністратору.
+import { tick } from './raffles.js';
 import { verifyInitData } from './telegram.js';
 import { HTML, APP } from './page.js';
 import CLIENT from './payments.client.txt';
@@ -113,6 +114,8 @@ async function route(req, env, { origin, pathname }) {
 }
 
 export default {
+  // Щогодини: закрити минулі розіграші й видати призи.
+  async scheduled(event, env, ctx) { ctx.waitUntil(tick(env).catch(e => console.error(JSON.stringify({ event: 'raffles', error: String(e?.message || e) })))); },
   async fetch(req, env) {
     const url = new URL(req.url);
     try {

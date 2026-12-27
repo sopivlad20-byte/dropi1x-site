@@ -4,6 +4,7 @@ import { rnd } from './fair.js';
 import { passState, passTask, passClaim } from './pass.js';
 import { MIN, ROAD, SHOP, RESULT, chance, mergeOf, minesX, houseX, roadX, rollCase, deck, pts, bjEnd, int, pick, shuffle, sha, numbers, reader, proof } from './fair.js';
 import { nick } from './social.js';
+import { raffles } from './raffles.js';
 import { BALANCE, TOPUP_ON, isAdmin } from './ledger.js';
 
 const fail = (error, status = 400) => Object.assign(Error(error), { status });
@@ -179,7 +180,7 @@ const OPS = {
     if (!r[1].meta.changes) throw fail('too_early', 409);
     return view(env, user, r, { items, ...(day && { dailyIn: DAY }) });
   },
-  pass: passState, pass_task: passTask,
+  pass: passState, pass_task: passTask, raffles,
   async pass_claim(env, user, b) { const c = await passClaim(env, user, b); return view(env, user, await env.DB.batch(tail(env, user)), { ...c, pass: await passState(env, user) }); },
   // Чесна гра: поточні хеші та останні 50 ігор. Сид сервера віддаємо лише для вже змінених сидів.
   async fair(env, user) {

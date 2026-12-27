@@ -108,6 +108,7 @@
     win() {}, // виграші у LIVE тепер записує сервер
     pass: () => run(async () => { if (!d) return ui.toast('Відкрийте гру через Telegram'); d = await P.api('pass'); ui.close(); ui.toast('VIP-пас активовано'); }),
     play: (op, b) => { if (!P) throw Object.assign(Error('offline'), { text: 'Немає звʼязку з сервером.' }); return P.api('play/' + op, b); },
+    top(n) { if (n > 0) amt = String(Math.max(MIN(), n)); this.open('in'); },
     open(t) { if (t) tab = t; sheet(); if (d) refresh(); },
     async init(x) {
       ui = x;

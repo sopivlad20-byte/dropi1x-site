@@ -266,3 +266,24 @@ test('числа чесної гри розподілені рівномірно
   for (let i = 0; i < 1500; i++) for (const x of await F.numbers('s', 'c', i)) { b[Math.floor(x * 10)]++; n++; }
   for (const x of b) assert.ok(Math.abs(x / n - .1) < .005);
 });
+
+test('розіграші: участь за суму поповнень, один переможець, приз раз і не виводиться', async t => {
+  const { post, db } = await setup(t), { period } = await import('../src/raffles.js'), F = await import('../src/fair.js'), now = Math.floor(Date.now() / 1000);
+  const kyiv = s => new Date((s + 7200) * 1000).toISOString();
+  for (const x of [now, now + 86400 * 3, now + 4000]) { const [a, b] = period('w', x), [c, d] = period('d', x), [e, f] = period('h', x); assert.ok(a <= x && x < b && c <= x && x < d && e <= x && x < f); assert.equal(new Date((a + 7200) * 1000).getUTCDay(), 1); assert.match(kyiv(a), /T00:00:00/); assert.match(kyiv(c), /T00:00:00/); assert.equal(f - e, 3600); }
+  let k = 0; const pay = (u, n, at, item = 'topup_' + n) => db.prepare("INSERT INTO orders(id,user_id,item_id,amount,currency,status,tx_hash,paid_at) VALUES(?1,?2,?3,'1','XTR','paid',?1,?4)").bind('r' + ++k, u, item, at).run();
+  const see = async u => (await post('raffles', u))[1];
+  let r = await see(1); assert.deepEqual([r.h.need, r.d.need, r.w.need, r.h.n, r.h.sum, r.h.in, r.h.last], [50, 150, 500, 0, 0, false, null]); assert.ok(!JSON.stringify(r).includes((await db.prepare('SELECT seed FROM raffles').first()).seed));
+  // 30+20 за годину: бере участь; 49 ні; товар не рахується
+  const [s] = period('h', now); await pay(1, 30, s); await pay(1, 20, s + 5); await pay(2, 49, s); await pay(3, 0, s, 'frame_gold'); await pay(4, 600, s); await pay(5, 50, s - 1);
+  r = await see(1); assert.deepEqual([r.h.sum, r.h.in, r.h.n, r.d.in], [50, true, 2, false]); r = await see(4); assert.deepEqual([r.d.in, r.w.in], [true, true]); assert.equal((await see(2)).h.in, false);
+  // кінець години: зсуваємо розіграш і його платежі в минуле
+  await db.batch([db.prepare("UPDATE raffles SET starts=starts-3600, ends=ends-3600 WHERE k='h'"), db.prepare('UPDATE orders SET paid_at=paid_at-3600')]);
+  const all = await Promise.all([1, 2, 3, 4].map(see)); const w = (await db.prepare("SELECT * FROM raffles WHERE k='h' AND drawn IS NOT NULL").first());
+  assert.equal(w.n, 2); assert.equal(w.winner, [1, 4][Math.floor((await F.numbers(w.seed, 'raffle-h', w.starts))[0] * 2)]); assert.equal(await F.sha(w.seed), w.hash);
+  assert.deepEqual((await db.prepare('SELECT user_id, item, bonus FROM gifts').all()).results, [{ user_id: w.winner, item: 'alm', bonus: 1 }]);
+  r = await see(w.winner); assert.ok(r.h.last.me && r.h.last.n === 2 && r.h.n === 0); assert.equal((await post('wallet', w.winner))[1].bonus, 0); assert.ok(all.length === 4);
+  const g = (await post('state', w.winner))[1].gifts[0]; const had = (await post('wallet', w.winner))[1].balance; await post('sell', w.winner, { ids: [g[0]] }); const z = (await post('wallet', w.winner))[1]; assert.deepEqual([z.balance, z.bonus], [had, 160]);
+  // без учасників переможця немає
+  await db.prepare("UPDATE raffles SET starts=starts-3600*5, ends=ends-3600*5 WHERE k='h' AND drawn IS NULL").run(); await see(1); assert.equal((await db.prepare('SELECT count(*) AS n FROM gifts').first()).n, 1);
+});

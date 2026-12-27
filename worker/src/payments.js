@@ -53,7 +53,7 @@ async function createOrder(db, user, itemId, currency) {
 // Один запит: pending → paid. Унікальні індекси не дають зарахувати платіж двічі або продати товар двічі.
 // false: гроші отримано, але зарахувати їх нікуди.
 async function markPaid(db, id, tx) {
-  const r = await db.prepare("UPDATE OR IGNORE orders SET status='paid', tx_hash=?2 WHERE id=?1 AND status='pending'").bind(id, tx).run();
+  const r = await db.prepare("UPDATE OR IGNORE orders SET status='paid', tx_hash=?2, paid_at=?3 WHERE id=?1 AND status='pending'").bind(id, tx, Math.floor(Date.now() / 1000)).run();
   if (r.meta.changes) { log('paid', { id }); return true; }
   if (await db.prepare('SELECT 1 FROM orders WHERE id=? AND tx_hash=?').bind(id, tx).first()) return true;
   console.error(JSON.stringify({ event: 'check_manually', id, tx }));
