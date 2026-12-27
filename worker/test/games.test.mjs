@@ -25,7 +25,7 @@ test('каталог сервера збігається з index.html', () => a
 
 test('ігри закриті без GAMES=live, адміністратор грає', async t => {
   const { post, fund } = await setup(t, { GAMES: '' }); await fund(1, 100); await fund(9, 100);
-  for (const op of ['state', 'plinko', 'sell', 'rocket_start']) assert.deepEqual(await post(op, 1, { bet: 10, mode: 0 }), [403, { ok: false, error: 'games_closed' }]);
+  for (const op of ['state', 'plinko', 'sell', 'rocket_bet']) assert.deepEqual(await post(op, 1, { bet: 10, mode: 0 }), [403, { ok: false, error: 'games_closed' }]);
   assert.equal((await post('plinko', 9, { bet: 10, mode: 0 }))[0], 200);
   assert.equal((await post('toString', 9))[0], 404);
 });
@@ -95,17 +95,37 @@ test('блекджек: карту дилера сховано, подвоєнн
   assert.equal((await post('bj_move', 2, { a: 'double' }))[1].error, 'low_balance'); assert.equal((await post('bj_move', 2, { a: 'stand' }))[0], 200);
 });
 
-test('ракета: точка вибуху секретна, після вибуху не забрати, завищений ікс не працює', async t => {
-  const { post, fund, db, audit } = await setup(t); await fund(1, 1000);
-  const set = (cr, ago, auto = 0) => db.prepare("UPDATE rounds SET state=? WHERE status='open'").bind(JSON.stringify({ cr, auto, t0: Date.now() - ago })).run();
-  const [, s] = await post('rocket_start', 1, { bet: 100 }); assert.ok(!JSON.stringify(s).includes('cr')); assert.ok(!('cr' in (await post('state'))[1].rounds.rocket));
-  await set(50, 6000); // близько ×2,18
+test('спільна ракета: 0 гравців, лише справжні ставки, точка вибуху секретна для всіх', async t => {
+  const { post, fund, db, audit } = await setup(t); await fund(1, 5000); await fund(2, 5000); await fund(3, 5000);
+  const live = async (id, b = {}) => (await post('rocket_live', id, b))[1], bet = (id, b) => post('rocket_bet', id, { bet: 100, ...b });
+  // set: раунд з відомим вибухом, що стартував ago мс тому
+  const set = async (cr, ago) => { const st = Date.now() - ago; await db.prepare('UPDATE flights SET cr=?1, starts=?2, ends=?3 WHERE id=(SELECT max(id) FROM flights)').bind(cr, st, st + Math.ceil(Math.log(cr) / .13 * 1000) + 5).run(); };
+  const next = async () => { await db.prepare('UPDATE flights SET ends=1, starts=1').run(); return live(3); };
+  let v = await live(1); assert.deepEqual([v.id, v.n, v.bank, v.list, v.last], [1, 0, 0, [], []]); assert.ok(v.starts > v.now && !('cr' in v) && !JSON.stringify(v).includes('ends'));
+  const made = await Promise.all([1, 2, 3].map(i => live(i))); assert.ok(made.every(x => x.id === 1 && x.hash === v.hash));
+  assert.equal((await bet(1, { bet: 5 }))[1].error, 'bad_bet');
+  await set(50, -60000); assert.equal((await bet(1))[0], 200); assert.equal((await bet(1))[1].error, 'round_open'); await bet(2, { bet: 300, auto: 2 });
+  v = await live(1); assert.deepEqual([v.n, v.bank, v.list.map(x => x.b), v.list.map(x => !!x.me), v.my], [2, 400, [300, 100], [false, true], { bet: 100, auto: 0 }]); assert.ok(v.list.every(x => /^[A-Za-z]+\d+$/.test(x.n) && !('id' in x)));
+  assert.equal((await post('rocket_out', 1, { m: 1 }))[1].error, 'too_early');
+  // політ: пізня ставка не проходить, завищений ікс не працює, забрати можна раз
+  await set(50, 6200); const had = (await post('wallet', 3))[1].balance; assert.deepEqual((await bet(3))[1], { late: 1 }); assert.equal((await post('wallet', 3))[1].balance, had);
   const out = await Promise.all([1, 2, 3].map(() => post('rocket_out', 1, { m: 400 }))), ok = out.filter(r => r[0] === 200); assert.equal(ok.length, 1);
-  assert.ok(ok[0][1].m >= 2.18 && ok[0][1].m < 2.5, String(ok[0][1].m)); assert.equal(ok[0][1].cr, 50);
-  await post('rocket_start', 1, { bet: 100 }); await set(1.5, 9000); assert.deepEqual((r => [r.m, r.payout])((await post('rocket_out', 1, { m: 1.2 }))[1]), [0, 0]);
-  await post('rocket_start', 1, { bet: 100, auto: 2 }); await set(3, 60000, 2); assert.equal((await post('rocket_watch'))[1].payout, 200);
-  await post('rocket_start', 1, { bet: 100, auto: 5 }); await set(3, 60000, 5); assert.equal((await post('rocket_watch'))[1].payout, 0);
-  await post('rocket_start', 1, { bet: 100 }); await set(1.2, 900); const t0 = Date.now(), w = (await post('rocket_watch'))[1]; assert.ok(Date.now() - t0 > 300 && w.done && w.payout === 0); await audit(1);
+  assert.ok(ok[0][1].m >= 2.2 && ok[0][1].m < 2.7, String(ok[0][1].m));
+  // хто забрав, не дізнається точку вибуху: інакше підказав би другому акаунту
+  const secret = (await db.prepare('SELECT server FROM flights').first()).server, seen = JSON.stringify([ok[0][1], await live(1), (await post('fair', 1))[1], (await post('state', 1))[1], (await post('wallet', 1))[1]]);
+  assert.ok(!seen.includes(secret) && !/"cr":/.test(seen));
+  // автовивід чужого гравця видно одразу, гроші він отримає, коли повернеться
+  v = await live(1); assert.equal(v.list.find(x => x.b === 300).o, 2);
+  const w = await live(2); assert.deepEqual([w.mine.m, w.mine.payout, w.mine.total], [2, 600, 5300]);
+  await set(1.5, 9000 - 3000); v = await live(1); assert.equal(v.cr, 1.5);
+  // новий раунд порожній; програш і старий незакритий раунд
+  v = await next(); assert.deepEqual([v.id, v.n, v.last], [2, 0, [1.5]]);
+  await set(3, -60000); await bet(1); await bet(2, { auto: 5 }); await set(3, 8800); assert.deepEqual((r => [r.m, r.payout])((await post('rocket_out', 1, { m: 1.2 }))[1]), [0, 0]);
+  await next(); await set(3, -60000); assert.equal((await bet(2))[0], 200); assert.equal((await db.prepare("SELECT count(*) AS n FROM rounds WHERE user_id=2 AND status='open'").first()).n, 1);
+  // очікування: відповідь приходить, щойно хтось поставив, і в момент вибуху
+  v = await live(3); const t0 = Date.now(), p = live(3, { sig: v.sig }); await new Promise(k => setTimeout(k, 300)); await bet(1); assert.equal((await p).n, 2); assert.ok(Date.now() - t0 < 4000);
+  await set(1.2, 900); v = await live(3); const z = await live(3, { sig: v.sig }); assert.equal(z.cr, 1.2);
+  for (const i of [1, 2]) { await live(i); await audit(i); }
 });
 
 test('кейси, продаж, апгрейд, злиття', async t => {
@@ -225,14 +245,14 @@ test('чесна гра: хеш видно до ставки, сид лише п
   await post('house_start', 1, { bet: 10 }); for (let i = 0; i < 6; i++) if ((await post('house_open', 1, { d: 0 }))[1].done) break;
   await post('road_start', 1, { bet: 10, d: 0 }); for (let i = 0; i < 12; i++) if ((await post('road_go'))[1].done) break;
   let b = (await post('bj_start', 1, { bet: 10 }))[1]; while (!b.done) b = (await post('bj_move', 1, { a: 'hit' }))[1];
-  await post('rocket_start', 1, { bet: 10, auto: 1.01 }); for (let r = {}; !r.done;) r = (await post('rocket_watch'))[1];
-  const before = await cur(); assert.ok(before.games.every(x => x.server === null && x.fair.h === a.hash));
+await post('rocket_live'); await db.prepare('UPDATE flights SET starts=starts+60000, ends=ends+60000').run(); await post('rocket_bet', 1, { bet: 10 }); await db.prepare('UPDATE flights SET ends=ends-starts+1, starts=1').run(); await post('rocket_live');
+  const before = await cur(); assert.ok(before.games.every(x => x.game === 'rocket' ? x.server : x.server === null && x.fair.h === a.hash));
   assert.equal((await post('fair_change', 1, { client: 'погано' }))[1].error, 'bad_seed');
   const [, z] = await post('fair_change', 1, { client: 'my_seed-1' });
   assert.deepEqual([z.hash, z.client, z.nonce, z.last.server, z.last.hash], [a.nextHash, 'my_seed-1', 0, secret.server, a.hash]);
   const kinds = new Set();
   for (const x of z.games) { kinds.add(x.game); assert.equal(await F.sha(x.server), x.fair.h); assert.deepEqual(JSON.parse(JSON.stringify(await F.replay(x.game, x.p, x.server, x.fair.c, x.fair.n))), x.r, x.game); }
-  assert.equal(kinds.size, 12); assert.equal(new Set(z.games.map(x => x.fair.n)).size, z.games.length);
+  assert.equal(kinds.size, 12); assert.equal(new Set(z.games.map(x => x.fair.c + x.fair.n)).size, z.games.length);
   // ставка, що прийшла одночасно зі зміною сида, не може лишитися відкритою під уже розкритим сидом
   for (let i = 0; i < 6; i++) {
     await Promise.all([post('mines_start', 1, { bet: 10, n: 3 }), post('fair_change', 1, { client: 'c' + i })]);

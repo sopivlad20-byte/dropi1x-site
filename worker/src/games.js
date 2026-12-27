@@ -3,6 +3,7 @@ import { PRICE, CASES } from './catalog.js';
 import { rnd } from './fair.js';
 import { passState, passTask, passClaim } from './pass.js';
 import { MIN, ROAD, SHOP, RESULT, chance, mergeOf, minesX, houseX, roadX, rollCase, deck, pts, bjEnd, int, pick, shuffle, sha, numbers, reader, proof } from './fair.js';
+import { nick } from './social.js';
 import { BALANCE, TOPUP_ON, isAdmin } from './ledger.js';
 
 const fail = (error, status = 400) => Object.assign(Error(error), { status });
@@ -45,13 +46,13 @@ const credit = (env, user, id, n) => env.DB.prepare(`UPDATE purse SET real=real+
 const live = (env, user, items) => { const top = items.filter(i => PRICE[i] >= 100).sort((a, b) => PRICE[b] - PRICE[a])[0]; return top ? [env.DB.prepare('INSERT INTO wins(user_id,item,at) VALUES(?,?,?)').bind(user.id, top, sec())] : []; };
 
 // Ставка. done=false: гра триває. Спершу витрачаються справжні зірки, потім бонусні.
-async function place(env, user, game, bet, state, { done = true, payout = 0, items = [], fair } = {}) {
+async function place(env, user, game, bet, state, { done = true, payout = 0, items = [], fair, flight } = {}) {
   const id = uid(), n = uid(), db = env.DB;
   let r;
   try {
     r = await db.batch([mk(env, user),
-      db.prepare(`INSERT INTO rounds(id,user_id,game,real,bonus,payout,status,state,nonce,at,fair) SELECT ?2,?1,?3,min(?4,${REAL}),?4-min(?4,${REAL}),?5,?6,?7,?8,?9,?10 WHERE ${REAL}+${BONUS}>=?4 AND EXISTS(SELECT 1 FROM seeds WHERE user_id=?1 AND hash=?11)`)
-        .bind(user.id, id, game, bet, payout, done ? 'done' : 'open', JSON.stringify(state), n, sec(), JSON.stringify(fair), fair.h), // сид уже розкрито: ставка не приймається
+      db.prepare(`INSERT INTO rounds(id,user_id,game,real,bonus,payout,status,state,nonce,at,fair,flight) SELECT ?2,?1,?3,min(?4,${REAL}),?4-min(?4,${REAL}),?5,?6,?7,?8,?9,?10,?12 WHERE ${REAL}+${BONUS}>=?4 AND ((?12 IS NOT NULL AND EXISTS(SELECT 1 FROM flights WHERE id=?12 AND starts>?13)) OR EXISTS(SELECT 1 FROM seeds WHERE user_id=?1 AND hash=?11))`)
+        .bind(user.id, id, game, bet, payout, done ? 'done' : 'open', JSON.stringify(state), n, sec(), JSON.stringify(fair), fair.h, flight ?? null, Date.now()), // сид уже розкрито: ставка не приймається
       db.prepare('UPDATE purse SET real=real-(SELECT real FROM rounds WHERE id=?2), bonus=bonus-(SELECT bonus FROM rounds WHERE id=?2) WHERE user_id=?1 AND EXISTS(SELECT 1 FROM rounds WHERE id=?2)').bind(user.id, id),
       credit(env, user, id, n),
       ...items.map(i => db.prepare('INSERT INTO gifts(user_id,item,price,bonus,src,at) SELECT user_id,?2,?3,real<bonus,id,?4 FROM rounds WHERE id=?1').bind(id, i, PRICE[i], sec())),
@@ -104,21 +105,48 @@ async function swap(env, user, game, gifts, state, item, fair) {
 }
 
 /* ---------- що гравцю можна бачити, поки гра триває ---------- */
-const elapsed = s => Math.max(0, Date.now() - s.t0) / 1000, mult = t => Math.floor(Math.exp(t * FLY) * 100) / 100;
+const mult = t => Math.floor(Math.exp(t * FLY) * 100) / 100;
 const show = r => {
   const s = JSON.parse(r.state), bet = r.real + r.bonus;
-  return { mines: () => ({ bet, n: s.n, o: s.o }), house: () => ({ bet, r: s.r }), road: () => ({ bet, d: s.d, n: s.n }), bj: () => ({ bet, p: s.p, d: [s.d[0]] }), rocket: () => ({ bet, auto: s.auto, t: elapsed(s) }) }[r.game]?.();
+  return { mines: () => ({ bet, n: s.n, o: s.o }), house: () => ({ bet, r: s.r }), road: () => ({ bet, d: s.d, n: s.n }), bj: () => ({ bet, p: s.p, d: [s.d[0]] }), rocket: () => ({ bet, auto: s.auto }) }[r.game]?.();
 };
 const lobby = () => { const names = shuffle([...Array(30).keys()]).slice(0, 3 + int(2)); return names.map(n => ({ n, b: pick([50, 80, 100, 150, 200, 300, 450]) })); };
 const setLobby = async (env, user) => { const l = lobby(); await env.DB.batch([mk(env, user), env.DB.prepare('UPDATE purse SET arena=?2 WHERE user_id=?1').bind(user.id, JSON.stringify(l))]); return l; };
 
-// Ракета. Точку вибуху обрано до старту й збережено; гравець дізнається її лише після вибуху або після того, як забрав.
+/* ---------- спільна ракета: один раунд на всіх, ставлять лише справжні гравці ---------- */
+export const WAIT = 7000, PAUSE = 3200;
+const sleep = ms => new Promise(k => setTimeout(k, ms));
+// Поточний раунд. Новий з'являється, коли його хтось просить; id не дає двом запитам створити два раунди.
+async function flight(env) {
+  const last = () => env.DB.prepare('SELECT * FROM flights ORDER BY id DESC LIMIT 1').first(), c = await last(), now = Date.now();
+  if (c && now < c.ends + PAUSE) return c;
+  const id = (c?.id || 0) + 1, server = seed(), { cr } = RESULT.rocket({}, reader(await numbers(server, 'rocket', id)));
+  let ms = Math.max(0, Math.floor(Math.log(cr) / FLY * 1000)); while (mult(ms / 1000) < cr) ms++;
+  await env.DB.prepare('INSERT OR IGNORE INTO flights(id,server,hash,cr,starts,ends) VALUES(?,?,?,?,?,?)').bind(id, server, await sha(server), cr, now + WAIT, now + WAIT + ms).run();
+  return last();
+}
+// Незавершена ставка гравця. Точку вибуху беремо з раунду (у старих окремих раундах вона в state).
+async function myRocket(env, user) {
+  const r = await env.DB.prepare("SELECT r.*, f.cr, f.starts, f.ends FROM rounds r LEFT JOIN flights f ON f.id=r.flight WHERE r.user_id=? AND r.game='rocket' AND r.status='open'").bind(user.id).first();
+  if (!r) return null;
+  const s = JSON.parse(r.state);
+  return { ...r, bet: r.real + r.bonus, s, cr: r.flight ? r.cr : s.cr, starts: r.flight ? r.starts : s.t0 };
+}
+// Розрахунок. claim: гравець забирає сам. Точку вибуху у відповідь не кладемо: раунд ще може тривати для інших.
 async function rocketSettle(env, user, r, claim) {
-  const { cr, auto } = r.s, m = mult(elapsed(r.s)), hit = auto > 1 && auto < cr && m >= auto;
-  if (hit || m >= cr) { const x = hit ? auto : 0; return { done: 1, cr, m: x, payout: cap(r.bet * x), ...await advance(env, user, r, r.s, { done: true, payout: cap(r.bet * x) }) }; }
-  if (claim === undefined) return null;
-  const x = Math.min(m, claim >= 1 ? Math.floor(claim * 100 + 1e-6) / 100 : m), payout = cap(r.bet * x);
-  return { done: 1, cr, m: x, payout, ...await advance(env, user, r, r.s, { done: true, payout }) };
+  const { auto } = r.s, t = (Date.now() - r.starts) / 1000;
+  if (t < 0) { if (claim === undefined) return null; throw fail('too_early', 409); }
+  const m = mult(t), hit = auto > 1 && auto < r.cr && m >= auto, end = async x => { const payout = cap(r.bet * x); return { done: 1, id: r.flight, bet: r.bet, m: x, payout, ...await advance(env, user, r, { ...r.s, m: x }, { done: true, payout }) }; };
+  if (hit || m >= r.cr) return end(hit ? auto : 0);
+  return claim === undefined ? null : end(Math.min(m, claim >= 1 ? Math.floor(claim * 100 + 1e-6) / 100 : m));
+}
+// Те, що бачать усі: час, хеш, ставки справжніх гравців під ніками. Точка вибуху лише після вибуху.
+async function flightView(env, user, c) {
+  const [a, b] = await env.DB.batch([env.DB.prepare("SELECT user_id, real+bonus AS b, status, state FROM rounds WHERE flight=? ORDER BY real+bonus DESC, at LIMIT 500").bind(c.id), env.DB.prepare('SELECT cr FROM flights WHERE ends<=? ORDER BY id DESC LIMIT 10').bind(Date.now())]);
+  const now = Date.now(), boom = now >= c.ends, m = now < c.starts ? 0 : mult((now - c.starts) / 1000);
+  const list = a.results.map(x => { const s = JSON.parse(x.state), auto = s.auto > 1 && s.auto < c.cr && m >= s.auto; return { n: nick(x.user_id), b: x.b, o: x.status === 'done' ? s.m || 0 : auto ? s.auto : 0, ...(x.user_id === user.id && { me: 1 }) }; });
+  return { id: c.id, hash: c.hash, now, starts: c.starts, ...(boom && { cr: c.cr }), n: list.length, bank: list.reduce((q, x) => q + x.b, 0), list: list.filter((x, i) => i < 50 || x.me), last: b.results.map(x => x.cr),
+    sig: [c.id, boom ? 1 : 0, list.length, list.filter(x => x.o).length].join(':') };
 }
 
 const OPS = {
@@ -157,9 +185,9 @@ const OPS = {
   async fair(env, user) {
     const s = await seeds(env, user), [old, rs] = (await env.DB.batch([
       env.DB.prepare('SELECT hash, server, client, n FROM seed_log WHERE user_id=? ORDER BY id DESC LIMIT 1').bind(user.id),
-      env.DB.prepare("SELECT r.id, r.game, r.real+r.bonus AS bet, r.payout, r.at, r.state, r.fair, l.server FROM rounds r LEFT JOIN seed_log l ON l.user_id=r.user_id AND l.hash=json_extract(r.fair,'$.h') WHERE r.user_id=? AND r.status='done' ORDER BY r.at DESC, r.rowid DESC LIMIT 50").bind(user.id)])).map(x => x.results);
+      env.DB.prepare("SELECT r.id, r.game, r.real+r.bonus AS bet, r.payout, r.at, r.state, r.fair, r.flight, coalesce(l.server,f.server) AS server, f.cr FROM rounds r LEFT JOIN seed_log l ON l.user_id=r.user_id AND l.hash=json_extract(r.fair,'$.h') LEFT JOIN flights f ON f.id=r.flight AND f.ends<=?2 WHERE r.user_id=?1 AND r.status='done' ORDER BY r.at DESC, r.rowid DESC LIMIT 50").bind(user.id, Date.now())])).map(x => x.results);
     return { hash: s.hash, nextHash: s.next_hash, client: s.client, nonce: s.nonce, last: old[0] || null,
-      games: rs.map(({ state, fair, ...g }) => { const st = JSON.parse(state), f = fair && JSON.parse(fair); return { ...g, items: st.items || (st.item ? [st.item] : st.ok && st.to ? [st.to] : []), fair: f, ...(f && proof(g.game, st, g.bet)) }; }) };
+      games: rs.map(({ state, fair, cr, ...g }) => { const st = { ...JSON.parse(state), ...(cr && { cr }) }, f = fair && JSON.parse(fair); return { ...g, items: st.items || (st.item ? [st.item] : st.ok && st.to ? [st.to] : []), fair: f, ...(f && (!g.flight || g.server) && proof(g.game, st, g.bet)) }; }) };
   },
   // Зміна сида: старий розкривається, діє наступний, хеш якого вже було показано. Під час незавершеної гри не можна: гравець побачив би міни.
   async fair_change(env, user, b) {
@@ -255,21 +283,25 @@ const OPS = {
     const extra = a === 'double' ? r.bet : 0, x = bjEnd(s), payout = cap((r.bet + extra) * x);
     return { p: s.p, d: s.d, x, payout, bet: r.bet + extra, done: 1, ...await advance(env, user, r, s, { done: true, payout, extra }) };
   },
-  async rocket_start(env, user, b) {
+  // Стан спільного раунду. Тримаємо запит до 15 секунд і відповідаємо, щойно щось змінилося: нова ставка, хтось забрав, вибух, новий раунд.
+  async rocket_live(env, user, b) {
+    for (const stop = Date.now() + 15000; ;) {
+      const my = await myRocket(env, user), mine = my && await rocketSettle(env, user, my).catch(e => { if (e.message !== 'busy') throw e; return null; });
+      const c = await flight(env), v = await flightView(env, user, c), now = Date.now();
+      if (mine || v.sig !== b.sig || now >= stop) return { ...v, ...(mine ? { mine } : my && my.flight === c.id && { my: { bet: my.bet, auto: my.s.auto } }) };
+      const at = my && my.s.auto > 1 && my.s.auto < c.cr ? c.starts + Math.log(my.s.auto) / FLY * 1000 + 15 : Infinity;
+      await sleep(Math.max(20, Math.min(1200, ...[c.ends, c.ends + PAUSE, at].filter(x => x > now).map(x => x - now + 2))));
+    }
+  },
+  async rocket_bet(env, user, b) {
     const bet = betOf(b, 'rocket'), auto = b.auto > 1 ? Math.floor(Math.min(500, b.auto) * 100 + 1e-6) / 100 : 0;
-    const { cr, fair } = await draw(env, user, 'rocket', {});
-    return (await place(env, user, 'rocket', bet, { cr, auto, t0: Date.now() }, { done: false, fair })).v;
+    const old = await myRocket(env, user); if (old) await rocketSettle(env, user, old);
+    const c = await flight(env);
+    if (Date.now() >= c.starts) return { late: 1 };
+    const p = await place(env, user, 'rocket', bet, { auto }, { done: false, fair: { h: c.hash, c: 'rocket', n: c.id }, flight: c.id }).catch(e => { if (e.message === 'low_balance' && Date.now() >= c.starts) return null; throw e; });
+    return p ? { ...p.v, id: c.id } : { late: 1 };
   },
-  // Чекаємо вибуху до 20 секунд і лише тоді відповідаємо.
-  async rocket_watch(env, user) {
-    const r = await openRound(env, user, 'rocket'), { cr, auto } = r.s, x = auto > 1 && auto < cr ? auto : cr;
-    const left = (Math.log(x) / FLY - elapsed(r.s)) * 1000 + 15;
-    if (left > 0) await new Promise(k => setTimeout(k, Math.min(left, 20000)));
-    const now = await openRound(env, user, 'rocket').catch(() => null);
-    if (!now || now.id !== r.id) return { gone: 1 };
-    return await rocketSettle(env, user, now) || { flying: 1 };
-  },
-  async rocket_out(env, user, b) { return rocketSettle(env, user, await openRound(env, user, 'rocket'), typeof b.m === 'number' ? b.m : 0); },
+  async rocket_out(env, user, b) { const r = await myRocket(env, user); if (!r) throw fail('no_round', 409); return rocketSettle(env, user, r, typeof b.m === 'number' ? b.m : 0); },
 };
 // Поки GAMES не дорівнює live, грати на справжній баланс може лише адміністратор.
 export const gamesOpen = (env, user) => env.GAMES === 'live' || isAdmin(env, user);
